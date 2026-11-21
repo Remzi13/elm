@@ -10,6 +10,8 @@
 
 #include "model/ModelCatalog.hpp"
 
+#include "Scene/CameraComponent.hpp"
+#include "Scene/LightComponent.hpp"
 #include "Scene/ModelComponent.hpp"
 #include "Scene/PhysicsComponents.hpp"
 #include "Scene/Scene.hpp"
@@ -33,20 +35,24 @@ namespace elm {
         constexpr const char* ModelFileExtensions = ".model;.gltf;.glb";
 
         /// Icons: symbols of the icon font (EditorStyle), in UTF-8; in a label the id comes after ###.
-        constexpr const char* AddNodeButton = "\xE2\x9C\x9A###AddNode";               // U+271A
-        constexpr const char* ShownIcon = "\xE2\x97\x89";                             // U+25C9
-        constexpr const char* HiddenIcon = "\xE2\x97\x8B";                            // U+25CB
-        constexpr const char* AddChildItem = "\xE2\x9C\x9A  Add Child###Add Child";   // U+271A
-        constexpr const char* RenameItem = "\xE2\x9C\x8E  Rename###Rename";           // U+270E
-        constexpr const char* DuplicateItem = "\xE2\x9D\x90  Duplicate###Duplicate";  // U+2750
-        constexpr const char* UnparentItem = "\xE2\x86\xB0  Move to Root###Unparent"; // U+21B0
-        constexpr const char* DeleteItem = "\xE2\x9C\x96  Delete###Delete Node";      // U+2716
+        constexpr const char* AddNodeButton = "\xE2\x9C\x9A###AddNode";                                 // U+271A
+        constexpr const char* ShownIcon = "\xE2\x97\x89";                                               // U+25C9
+        constexpr const char* HiddenIcon = "\xE2\x97\x8B";                                              // U+25CB
+        constexpr const char* AddChildItem = "\xE2\x9C\x9A  Add Child###Add Child";                     // U+271A
+        constexpr const char* RenameItem = "\xE2\x9C\x8E  Rename###Rename";                             // U+270E
+        constexpr const char* DuplicateItem = "\xE2\x9D\x90  Duplicate###Duplicate";                    // U+2750
+        constexpr const char* UnparentItem = "\xE2\x86\xB0  Move to Root###Unparent";                   // U+21B0
+        constexpr const char* DeleteItem = "\xE2\x9C\x96  Delete###Delete Node";                        // U+2716
+        constexpr const char* ActiveCameraItem = "\xE2\x97\x8E  Set Active Camera###Set Active Camera"; // U+25CE
 
         /// The columns of the tree: the icon of a component, for each node that has one.
-        constexpr std::array<ComponentType, 4> ComponentChips { ComponentType::Model, ComponentType::RigidBody, ComponentType::Collider,
-            ComponentType::Script };
+        constexpr std::array<ComponentType, 6> ComponentChips { ComponentType::Model, ComponentType::RigidBody, ComponentType::Collider,
+            ComponentType::Script, ComponentType::Camera, ComponentType::Light };
         /// The row of ComponentChips that a node with a model has: its visibility is the model's.
         constexpr size_t ModelChip = 0;
+        /// The active camera's chip is lit.
+        constexpr size_t CameraChip = 4;
+        static_assert(ComponentChips[CameraChip] == ComponentType::Camera);
         /// The icon of visibility stands before the chips.
         constexpr size_t RowIconCount = ComponentChips.size() + 1;
 
@@ -86,6 +92,8 @@ namespace elm {
         bool isRoot { true };
         /// The user hid its model.
         bool isHidden { false };
+        /// The camera Play looks through (Scene::ActiveCamera).
+        bool isActiveCamera { false };
         /// The node's name, its place in the scene when it has none.
         String name;
         /// What ImGui gets: the name and the id that keeps the row when the name changes.
@@ -130,23 +138,28 @@ namespace elm {
         // After EndChild the tree is the last item: it is where models are dropped
         AcceptDroppedModel();
         DrawModelDialog();
+        DrawDuplicateArrayDialog();
         ImGui::End();
     }
 
     void SceneHierarchyWindow::HandleKeys()
     {
         const ImGuiIO& io = ImGui::GetIO();
-        if (io.WantTextInput || !m_deps.scene.Find(m_deps.selection.node))
+        if (io.WantTextInput || !m_deps.scene.Find(m_deps.selection.Active()))
             return;
         if (ImGui::IsKeyPressed(ImGuiKey_F2, false))
-            StartRename(m_deps.selection.node);
+            StartRename(m_deps.selection.Active());
         else if (ImGui::IsKeyPressed(ImGuiKey_Delete, false))
             RemoveSelected();
+        else if (io.KeyCtrl && io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_D, false))
+            DuplicateSelected({ 0.0f, 0.0f, 0.0f });
         else if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false))
-            DuplicateSelected();
+            DuplicateSelected({ 1.0f, 0.0f, 0.0f });
+        else if (ImGui::IsKeyPressed(ImGuiKey_End, false))
+            SnapSelectedToGround();
         // In Play the camera is the game's
         else if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F, false) && !(m_deps.play.isPlaying && m_deps.play.isPlaying()))
-            FrameNode(m_deps.camera, m_deps.scene, m_deps.models, m_deps.selection.node);
+            FrameNodes(m_deps.camera, m_deps.scene, m_deps.models, m_deps.selection.Nodes());
     }
 
     void SceneHierarchyWindow::DrawToolbar()
@@ -170,6 +183,7 @@ namespace elm {
         const Scene& scene = m_deps.scene;
         const auto nodes = scene.Nodes();
         const auto* modelComponents = scene.FindComponents<ModelComponent>();
+        const NodeId activeCamera = scene.ActiveCamera();
         Vector<TreeRow> rows(nodes.size());
         for (size_t nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex) {
             const Scene::Node& node = nodes[nodeIndex];
@@ -181,7 +195,8 @@ namespace elm {
             const ModelComponent* model = modelComponents ? modelComponents->Find(node.id) : nullptr;
             row.isHidden = model && !model->visible;
             row.hasComponent = { model != nullptr, HasComponent<RigidBody>(scene, node.id), HasComponent<Collider>(scene, node.id),
-                HasComponent<ScriptComponent>(scene, node.id) };
+                HasComponent<ScriptComponent>(scene, node.id), HasComponent<CameraComponent>(scene, node.id), HasComponent<LightComponent>(scene, node.id) };
+            row.isActiveCamera = node.id == activeCamera;
             const size_t parentIndex = scene.IndexOf(node.parent);
             if (parentIndex != Scene::NoNode)
                 rows[parentIndex].children.push_back(nodeIndex);
@@ -233,6 +248,11 @@ namespace elm {
             }
             ImGui::EndTable();
         }
+        // After the rows: a Shift click selects the visible rows between two
+        if (m_clickedRow) {
+            ClickRow(m_clickedRow, rows, visible);
+            m_clickedRow = NodeId {};
+        }
         DrawEmptySpace();
         ImGui::EndChild();
     }
@@ -242,8 +262,12 @@ namespace elm {
         const TreeRow& row = rows[visible.row];
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        if (m_deps.selection.node == row.id)
-            ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_Header));
+        // Among several selected rows the active one, which Inspector shows, is brighter
+        const Selection& selection = m_deps.selection;
+        if (selection.Contains(row.id)) {
+            const bool marksActive = selection.Nodes().size() > 1 && selection.Active() == row.id;
+            ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(marksActive ? ImGuiCol_HeaderActive : ImGuiCol_Header));
+        }
 
         const float indent = static_cast<float>(visible.depth) * ImGui::GetTreeNodeToLabelSpacing();
         if (visible.depth > 0)
@@ -277,20 +301,29 @@ namespace elm {
             return hovered;
         };
         // What a node without a model shows is not its own to hide
+        bool overEye = false;
         if (row.hasComponent[ModelChip]) {
-            const bool overEye = row.isHidden ? drawIcon(0, HiddenIcon, ImGuiCol_TextDisabled, "Hidden: click to show")
-                                              : drawIcon(0, ShownIcon, ImGuiCol_Text, "Shown: click to hide");
-            if (overEye && clicked)
-                m_visibilityToggle = row.id;
+            overEye = row.isHidden ? drawIcon(0, HiddenIcon, ImGuiCol_TextDisabled, "Hidden: click to show")
+                                   : drawIcon(0, ShownIcon, ImGuiCol_Text, "Shown: click to hide");
+        }
+        // The eye changes what shows, not what is selected: a selected row keeps the others, Ctrl and Shift aside
+        if (overEye && clicked) {
+            m_visibilityToggle = row.id;
+            if (!m_deps.selection.Contains(row.id))
+                Select(row.id);
         }
         for (size_t chip = 0; chip < ComponentChips.size(); ++chip) {
-            if (row.hasComponent[chip])
+            if (!row.hasComponent[chip])
+                continue;
+            if (chip == CameraChip && row.isActiveCamera)
+                (void)drawIcon(chip + 1, ui::ComponentIcon(ComponentType::Camera), ImGuiCol_Text, "Active camera: Play looks through it");
+            else
                 (void)drawIcon(chip + 1, ui::ComponentIcon(ComponentChips[chip]), ImGuiCol_TextDisabled, ComponentTypeName(ComponentChips[chip]));
         }
         const ImVec2 cellMax(cellMin.x + slot * static_cast<float>(RowIconCount), cellMin.y + height);
         // The icons are a part of the row
-        if (clicked && ImGui::IsMouseHoveringRect(cellMin, cellMax))
-            Select(row.id);
+        if (clicked && !overEye && ImGui::IsMouseHoveringRect(cellMin, cellMax))
+            m_clickedRow = row.id;
         ImGui::Dummy(ImVec2(cellMax.x - cellMin.x, height));
     }
 
@@ -316,9 +349,9 @@ namespace elm {
                 m_openRows.erase(row.id.Raw());
         }
         if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !ImGui::IsItemToggledOpen())
-            Select(row.id);
+            m_clickedRow = row.id;
         if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !(m_deps.play.isPlaying && m_deps.play.isPlaying()))
-            FrameNode(m_deps.camera, m_deps.scene, m_deps.models, row.id);
+            FrameNodes(m_deps.camera, m_deps.scene, m_deps.models, std::span { &row.id, 1 });
 
         if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_None)) {
             ImGui::SetDragDropPayload(NodeDragPayload, &row.id, sizeof(NodeId));
@@ -371,7 +404,11 @@ namespace elm {
     {
         if (!ImGui::BeginPopupContextItem())
             return;
-        Select(row.id);
+        // The menu is about the row: a selected row keeps the others and becomes active
+        if (m_deps.selection.Contains(row.id))
+            m_deps.selection.Add(row.id);
+        else
+            Select(row.id);
         ImGui::TextDisabled("%s", row.name.c_str());
         ImGui::Separator();
         if (ImGui::MenuItem("Open Inspector"))
@@ -383,9 +420,17 @@ namespace elm {
         if (ImGui::MenuItem(RenameItem, "F2"))
             StartRename(row.id);
         if (ImGui::MenuItem(DuplicateItem, "Ctrl+D"))
-            DuplicateSelected();
+            DuplicateSelected({ 1.0f, 0.0f, 0.0f });
+        if (ImGui::MenuItem("Duplicate in Place", "Ctrl+Shift+D"))
+            DuplicateSelected({ 0.0f, 0.0f, 0.0f });
+        if (ImGui::MenuItem("Duplicate Array..."))
+            m_openDuplicateArrayDialog = true;
+        if (ImGui::MenuItem("Snap to Ground", "End"))
+            SnapSelectedToGround();
         if (!row.isRoot && ImGui::MenuItem(UnparentItem))
             (void)m_deps.scene.SetParent(row.id, NodeId {});
+        if (row.hasComponent[CameraChip] && ImGui::MenuItem(ActiveCameraItem, nullptr, row.isActiveCamera, !row.isActiveCamera))
+            (void)m_deps.scene.SetActiveCamera(row.id);
         ImGui::Separator();
         if (ImGui::MenuItem(DeleteItem, "Del"))
             RemoveSelected();
@@ -401,7 +446,7 @@ namespace elm {
         ImGui::Dummy(ImVec2(emptySpace.x, (std::max)(emptySpace.y, ImGui::GetFrameHeight())));
         if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)
             && ImGui::IsMouseHoveringRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()))
-            m_deps.selection.node = NodeId {};
+            m_deps.selection.Clear();
         if (ImGui::BeginDragDropTarget()) {
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(NodeDragPayload)) {
                 NodeId draggedId;
@@ -497,7 +542,51 @@ namespace elm {
     {
         if (m_renaming != node)
             m_renaming = NodeId {};
-        m_deps.selection.node = node;
+        m_deps.selection.Select(node);
+        m_rangeAnchor = node;
+    }
+
+    void SceneHierarchyWindow::ClickRow(NodeId node, const Vector<TreeRow>& rows, const Vector<VisibleRow>& visible)
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        Selection& selection = m_deps.selection;
+        if (io.KeyShift) {
+            SelectRange(node, rows, visible);
+        } else if (io.KeyCtrl) {
+            m_renaming = NodeId {};
+            m_rangeAnchor = node;
+            if (selection.Contains(node))
+                selection.Remove(node);
+            else
+                selection.Add(node);
+        } else {
+            Select(node);
+        }
+    }
+
+    void SceneHierarchyWindow::SelectRange(NodeId node, const Vector<TreeRow>& rows, const Vector<VisibleRow>& visible)
+    {
+        const auto position = [&](NodeId id) {
+            return std::find_if(visible.begin(), visible.end(), [&](const VisibleRow& row) { return rows[row.row].id == id; });
+        };
+        // A selection made elsewhere (the viewport, Undo) starts from its active node
+        const auto anchor = position(m_deps.selection.Contains(m_rangeAnchor) ? m_rangeAnchor : m_deps.selection.Active());
+        const auto clicked = position(node);
+        // An anchor that went or hides under a closed row starts no range
+        if (anchor == visible.end() || clicked == visible.end()) {
+            Select(node);
+            return;
+        }
+        m_renaming = NodeId {};
+        Selection& selection = m_deps.selection;
+        selection.Clear();
+        // Towards the clicked row: it ends up active, the anchor stays for the next Shift click
+        const ptrdiff_t step = clicked >= anchor ? 1 : -1;
+        for (auto row = anchor;; row += step) {
+            selection.Add(rows[row->row].id);
+            if (row == clicked)
+                break;
+        }
     }
 
     void SceneHierarchyWindow::StartRename(NodeId node)
@@ -510,15 +599,51 @@ namespace elm {
         m_renameFocused = false;
     }
 
-    void SceneHierarchyWindow::DuplicateSelected()
+    void SceneHierarchyWindow::DuplicateSelected(const math::Vector3& offset)
     {
-        m_deps.selection.node = DuplicateNode(m_deps.scene, m_deps.selection.node);
-        m_deps.document.Report(StatusKind::Info, "Duplicated node.");
+        const Vector<NodeId> copies = DuplicateNodes(m_deps.scene, m_deps.selection.Nodes(), offset);
+        m_deps.selection.Select(copies);
+        m_deps.document.Report(StatusKind::Info, copies.size() == 1 ? String("Duplicated node.") : "Duplicated " + String(std::to_string(copies.size()).c_str()) + " nodes.");
+    }
+
+    void SceneHierarchyWindow::SnapSelectedToGround()
+    {
+        if (SnapNodesToGround(m_deps.scene, m_deps.models, m_deps.selection.Nodes()))
+            m_deps.document.Report(StatusKind::Info, "Snapped to ground.");
+    }
+
+    void SceneHierarchyWindow::DrawDuplicateArrayDialog()
+    {
+        if (m_openDuplicateArrayDialog) {
+            ImGui::OpenPopup("Duplicate Array");
+            m_openDuplicateArrayDialog = false;
+        }
+        if (ImGui::BeginPopupModal("Duplicate Array", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::Text("Create a grid of duplicates:");
+            ImGui::InputInt("Count X", &m_arrayCountX);
+            ImGui::InputInt("Count Z", &m_arrayCountZ);
+            ImGui::InputFloat("Step X", &m_arrayStepX, 0.1f, 1.0f, "%.2f");
+            ImGui::InputFloat("Step Z", &m_arrayStepZ, 0.1f, 1.0f, "%.2f");
+
+            if (m_arrayCountX < 1) m_arrayCountX = 1;
+            if (m_arrayCountZ < 1) m_arrayCountZ = 1;
+
+            if (ImGui::Button("Create", ImVec2(120, 0))) {
+                const auto created = DuplicateNodeArray(m_deps.scene, m_deps.selection.Active(), m_arrayCountX, m_arrayCountZ, m_arrayStepX, m_arrayStepZ);
+                m_deps.document.Report(StatusKind::Info, String("Created ") + std::to_string(created.size()).c_str() + " array nodes.");
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel", ImVec2(120, 0))) {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
     }
 
     void SceneHierarchyWindow::RemoveSelected()
     {
-        m_deps.selection.node = RemoveNodeFromPlace(m_deps.scene, m_deps.selection.node);
+        m_deps.selection.Select(RemoveNodesFromPlace(m_deps.scene, m_deps.selection.Nodes()));
     }
 
 } // namespace elm

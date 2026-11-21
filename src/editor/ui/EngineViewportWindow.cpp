@@ -1,5 +1,6 @@
 #include "editor/ui/EngineViewportWindow.hpp"
 
+#include "editor/CameraPilot.hpp"
 #include "editor/NodeEditing.hpp"
 #include "editor/ui/EditorWidgets.hpp"
 #include "editor/ui/SceneEditShortcuts.hpp"
@@ -7,6 +8,7 @@
 #include "core/Log.hpp"
 #include "graphics/Camera.hpp"
 #include "graphics/debug/DebugDraw.hpp"
+#include "math/Rotation.hpp"
 #include "render/ViewPort.hpp"
 #include "Scene/ModelComponent.hpp"
 #include "Scene/Scene.hpp"
@@ -14,6 +16,7 @@
 #include "imgui.h"
 
 #include <span>
+#include <utility>
 
 namespace elm {
 
@@ -28,6 +31,8 @@ namespace elm {
             return reinterpret_cast<ImTextureID>(value);
         }
 
+        /// The fill of the selection rectangle over the view, its border is opaque.
+        constexpr float MarqueeFillAlpha = 0.15f;
         /// Icons of the view menu: symbols of the icon font (EditorStyle), in UTF-8, with the id after ###.
         constexpr const char* MenuIcon = "\xE2\x98\xB0###ViewMenu";      // U+2630
         constexpr const char* MoveIcon = "\xE2\x9C\xA5###Move";          // U+2725
@@ -36,6 +41,7 @@ namespace elm {
         constexpr const char* WorldIcon = "\xE2\x8A\x95###GizmoSpace";   // U+2295
         constexpr const char* LocalIcon = "\xE2\x8A\x99###GizmoSpace";   // U+2299
         constexpr const char* DebugIcon = "\xE2\x9A\x91###DebugSection"; // U+2691
+        constexpr const char* PilotIcon = "\xE2\x9C\x88";                // U+2708
         /// Behind the view menu and its buttons: the scene shows through.
         constexpr ImU32 MenuBackColor = IM_COL32(18, 18, 22, 90);
         constexpr float MenuControlAlpha = 0.35f;
@@ -103,6 +109,8 @@ namespace elm {
         render::ViewPort& viewPort = m_deps.viewPort;
         m_hovered = false;
         m_focused = false;
+        // Comes back only on a frame that shows the view: a hidden one would end it with a pick of its own
+        const std::optional<ImVec2> marqueeStart = std::exchange(m_marqueeStart, std::nullopt);
         if (!m_visible) return;
 
         ImGui::SetNextWindowPos(ImVec2(460.0f, 10.0f), ImGuiCond_FirstUseEver);
@@ -119,11 +127,12 @@ namespace elm {
         if (m_focused && !playing)
             HandleKeys();
 
-        const Scene::Node* selected = scene.Find(m_deps.selection.node);
+        const Scene::Node* selected = scene.Find(m_deps.selection.Active());
         // A node the user hid gets no gizmo; a node without a model is not hidden
         const auto* nodeModels = scene.FindComponents<ModelComponent>();
         const ModelComponent* selectedModel = selected && nodeModels ? nodeModels->Find(selected->id) : nullptr;
-        const bool selectedShown = selected && (!selectedModel || selectedModel->visible);
+        // The piloted camera is where the view is: its handles would surround the eye
+        const bool selectedShown = selected && (!selectedModel || selectedModel->visible) && selected->id != m_deps.pilot.Piloted();
 
         if (auto texture = ToTextureId(viewPort.GetColorTexture())) {
             const ImVec2 available = ImGui::GetContentRegionAvail();
@@ -148,11 +157,17 @@ namespace elm {
 
                 const graphics::GizmoInput input = ReadGizmoInput(camera, imagePosition, available, m_hovered);
                 if (selectedShown)
-                    UpdateGizmo(selected->id, input);
+                    UpdateGizmo(input);
                 else if (m_gizmo)
                     m_gizmo->Reset();
+                // In Play the mouse is the game's
+                if (!playing)
+                    m_marqueeStart = marqueeStart;
                 if (m_hovered && !playing)
                     HandleMouse(input);
+                // The drag goes on outside the view
+                if (m_marqueeStart)
+                    UpdateMarquee(input, imagePosition, available);
             }
         }
         ImGui::End();
@@ -181,9 +196,12 @@ namespace elm {
         if (ui::ToggleButton(MenuIcon, m_menuOpen))
             m_menuOpen = !m_menuOpen;
         ImGui::SetItemTooltip("The controls of the view");
+        DrawPilotButton();
         if (m_menuOpen) {
             ImGui::SameLine();
             DrawGizmoSection();
+            ImGui::SameLine();
+            DrawCameraSection();
             ImGui::SameLine();
             DrawDebugSection();
         }
@@ -195,6 +213,18 @@ namespace elm {
         drawList->AddRectFilled(from, to, MenuBackColor, ImGui::GetStyle().FrameRounding);
         drawList->ChannelsMerge();
         return ImGui::IsMouseHoveringRect(from, to);
+    }
+
+    void EngineViewportWindow::DrawPilotButton()
+    {
+        const Scene::Node* piloted = m_deps.scene.Find(m_deps.pilot.Piloted());
+        if (!piloted)
+            return;
+        ImGui::SameLine();
+        const String label = String(PilotIcon) + "  " + piloted->name + "###Pilot";
+        if (ui::ToggleButton(label.c_str(), true))
+            m_deps.pilot.Stop();
+        ImGui::SetItemTooltip("Piloting: the view looks through this camera, right mouse + WASD move it. Click or Esc to stop");
     }
 
     void EngineViewportWindow::DrawGizmoSection()
@@ -219,6 +249,52 @@ namespace elm {
         if (ImGui::Button(world ? WorldIcon : LocalIcon))
             gizmo.space = world ? GizmoSpace::Local : GizmoSpace::World;
         ImGui::SetItemTooltip(world ? "World: the gizmo follows the axes of the world. Click for the node's own" : "Local: the gizmo follows the node's own axes. Click for the world's");
+
+        constexpr const char* SnapIcon = "\xE2\x96\xA6###GizmoSnap"; // U+25A6 ▦
+        ImGui::SameLine();
+        if (ui::ToggleButton(SnapIcon, gizmo.snap))
+            gizmo.snap = !gizmo.snap;
+        ImGui::SetItemTooltip(gizmo.snap ? "Snap is ON (grid: %.2g, angle: %.0f deg). Click to toggle, right-click for settings, hold Ctrl while dragging"
+                                         : "Snap is OFF. Click to toggle, right-click for settings, hold Ctrl while dragging",
+            gizmo.snapTranslate, gizmo.snapRotate);
+        if (ImGui::BeginPopupContextItem("GizmoSnapPopup")) {
+            ImGui::TextDisabled("Snap Settings");
+            ImGui::Separator();
+            ImGui::Checkbox("Snap Enabled", &gizmo.snap);
+            ImGui::DragFloat("Grid Step", &gizmo.snapTranslate, 0.1f, 0.05f, 50.0f, "%.2f");
+            ImGui::DragFloat("Angle Step", &gizmo.snapRotate, 1.0f, 1.0f, 90.0f, "%.0f deg");
+            ImGui::EndPopup();
+        }
+    }
+
+    void EngineViewportWindow::DrawCameraSection()
+    {
+        constexpr const char* CameraPresetIcon = "\xE2\x97\x8E###CameraPresets"; // U+25CE ◎
+        constexpr float Pi = 3.14159265358979323846f;
+        if (ImGui::Button(CameraPresetIcon))
+            ImGui::OpenPopup("CameraPresetsPopup");
+        ImGui::SetItemTooltip("Camera view presets and speed");
+        if (ImGui::BeginPopup("CameraPresetsPopup")) {
+            ImGui::TextDisabled("View Presets");
+            if (ImGui::MenuItem("Top View (XZ)")) {
+                const auto pos = m_deps.camera.GetPosition();
+                m_deps.camera.SetPosition({ pos.x, (std::max)(pos.y, 15.0f), pos.z });
+                m_deps.camera.SetOrientation(0.0f, -1.55f);
+            }
+            if (ImGui::MenuItem("Front View (XY)")) {
+                const auto pos = m_deps.camera.GetPosition();
+                m_deps.camera.SetPosition({ pos.x, pos.y, (std::min)(pos.z, -10.0f) });
+                m_deps.camera.SetOrientation(0.0f, 0.0f);
+            }
+            if (ImGui::MenuItem("Side View (ZY)")) {
+                const auto pos = m_deps.camera.GetPosition();
+                m_deps.camera.SetPosition({ (std::min)(pos.x, -10.0f), pos.y, pos.z });
+                m_deps.camera.SetOrientation(Pi * 0.5f, 0.0f);
+            }
+            ImGui::Separator();
+            ImGui::DragFloat("Move Speed", &m_deps.camera.moveSpeed, 0.5f, 0.5f, 200.0f, "%.1f");
+            ImGui::EndPopup();
+        }
     }
 
     void EngineViewportWindow::DrawDebugSection()
@@ -257,7 +333,54 @@ namespace elm {
         else if (ImGui::IsKeyPressed(ImGuiKey_R, false))
             gizmo.operation = GizmoOperation::Scale;
         else if (ImGui::IsKeyPressed(ImGuiKey_F, false))
-            FrameNode(m_deps.camera, m_deps.scene, m_deps.models, m_deps.selection.node);
+            FrameNodes(m_deps.camera, m_deps.scene, m_deps.models, m_deps.selection.Nodes());
+        else if (ImGui::IsKeyPressed(ImGuiKey_End, false))
+            SnapNodesToGround(m_deps.scene, m_deps.models, m_deps.selection.Nodes());
+        else if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+            m_deps.pilot.Stop();
+    }
+
+    void EngineViewportWindow::UpdateMarquee(const graphics::GizmoInput& input, ImVec2 imagePosition, ImVec2 size)
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        const ImVec2 start = *m_marqueeStart;
+        const ImVec2 end = io.MousePos;
+        const ImVec2 min((std::min)(start.x, end.x), (std::min)(start.y, end.y));
+        const ImVec2 max((std::max)(start.x, end.x), (std::max)(start.y, end.y));
+        const bool dragged = max.x - min.x > io.MouseDragThreshold || max.y - min.y > io.MouseDragThreshold;
+        if (input.down) {
+            if (dragged) {
+                ImDrawList* drawList = ImGui::GetWindowDrawList();
+                drawList->AddRectFilled(min, max, ImGui::GetColorU32(ImGuiCol_DragDropTarget, MarqueeFillAlpha));
+                drawList->AddRect(min, max, ImGui::GetColorU32(ImGuiCol_DragDropTarget));
+            }
+            return;
+        }
+        m_marqueeStart.reset();
+        if (!dragged) {
+            const NodeId picked = PickNode(m_deps.scene, m_deps.models, input.ray);
+            SelectPicked(picked ? std::span { &picked, 1 } : std::span<const NodeId> {}, false);
+            return;
+        }
+        // Screen y goes down, NDC y up
+        const auto ndcX = [&](float x) { return (x - imagePosition.x) / size.x * 2.0f - 1.0f; };
+        const auto ndcY = [&](float y) { return 1.0f - (y - imagePosition.y) / size.y * 2.0f; };
+        const ViewRect rect { ndcX(min.x), ndcY(max.y), ndcX(max.x), ndcY(min.y) };
+        SelectPicked(PickNodesInRect(m_deps.scene, m_deps.models, m_deps.camera.GetViewProjectionMatrix(), rect), true);
+    }
+
+    void EngineViewportWindow::SelectPicked(std::span<const NodeId> picked, bool dragged)
+    {
+        Selection& selection = m_deps.selection;
+        // A Ctrl click past every node keeps the selection
+        if (!ImGui::GetIO().KeyCtrl) {
+            selection.Clear();
+        } else if (!dragged && !picked.empty() && selection.Contains(picked.front())) {
+            selection.Remove(picked.front());
+            return;
+        }
+        for (const NodeId node : picked)
+            selection.Add(node);
     }
 
     void EngineViewportWindow::HandleMouse(const graphics::GizmoInput& input)
@@ -265,12 +388,19 @@ namespace elm {
         // A press on a handle of the gizmo is its drag, not a pick
         const bool onGizmo = m_gizmo && (m_gizmo->IsDragging() || m_gizmo->GetHovered() != graphics::GizmoAxis::None);
         if (input.pressed && !onGizmo)
-            m_deps.selection.node = PickNode(m_deps.scene, m_deps.models, input.ray);
-        if (const float wheel = ImGui::GetIO().MouseWheel; wheel != 0.0f)
-            m_deps.camera.Translate(m_deps.camera.GetForwardDirection() * (wheel * WheelStep));
+            m_marqueeStart = ImGui::GetIO().MousePos;
+        if (const float wheel = ImGui::GetIO().MouseWheel; wheel != 0.0f) {
+            if (ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+                constexpr float SpeedFactor = 1.25f;
+                const float factor = wheel > 0.0f ? SpeedFactor : (1.0f / SpeedFactor);
+                m_deps.camera.moveSpeed = std::clamp(m_deps.camera.moveSpeed * factor, 0.5f, 200.0f);
+            } else {
+                m_deps.camera.Translate(m_deps.camera.GetForwardDirection() * (wheel * WheelStep));
+            }
+        }
     }
 
-    void EngineViewportWindow::UpdateGizmo(NodeId node, const graphics::GizmoInput& input)
+    void EngineViewportWindow::UpdateGizmo(const graphics::GizmoInput& input)
     {
         if (!m_gizmo)
             m_gizmo.emplace(m_deps.debugDraw);
@@ -279,13 +409,57 @@ namespace elm {
             m_gizmo->Reset();
             return;
         }
-        Scene& scene = m_deps.scene;
-        const Matrix4x4& world = scene.WorldTransforms()[scene.IndexOf(node)];
-        if (const auto moved = m_gizmo->Update(world, m_deps.gizmo, input); moved && !scene.SetWorldTransform(node, *moved)) {
-            ERROR_MESSAGE(log::Category::Core, "EngineViewportWindow",
-                "Unable to update the selected node transform because its parent transform is singular");
+        const bool wasDragging = m_gizmo->IsDragging();
+        if (!wasDragging)
+            m_gizmoTarget.handles = m_gizmoTarget.start = FindGizmoPivot();
+        GizmoSettings effectiveSettings = m_deps.gizmo;
+        if (ImGui::GetIO().KeyCtrl)
+            effectiveSettings.snap = !effectiveSettings.snap;
+        const auto moved = m_gizmo->Update(m_gizmoTarget.handles, effectiveSettings, input);
+        // The nodes as the drag found them: every frame of it moves them from there
+        if (!wasDragging && m_gizmo->IsDragging()) {
+            const Scene& scene = m_deps.scene;
+            m_gizmoTarget.nodes.clear();
+            for (const NodeId node : TopmostNodes(scene, m_deps.selection.Nodes()))
+                m_gizmoTarget.nodes.push_back(NodeStart { node, scene.WorldTransforms()[scene.IndexOf(node)] });
         }
+        if (moved)
+            MoveGizmoTarget(*moved);
         m_gizmo->Draw(m_deps.debugDraw);
+    }
+
+    Matrix4x4 EngineViewportWindow::FindGizmoPivot() const
+    {
+        const Scene& scene = m_deps.scene;
+        const auto selected = m_deps.selection.Nodes();
+        Matrix4x4 pivot = scene.WorldTransforms()[scene.IndexOf(m_deps.selection.Active())];
+        const auto group = selected.size() > 1 ? GroupBounds(scene, m_deps.models, selected) : std::nullopt;
+        if (group) {
+            const Vector3 center = group->GetCenter();
+            pivot(0, 3) = center.x;
+            pivot(1, 3) = center.y;
+            pivot(2, 3) = center.z;
+        }
+        return pivot;
+    }
+
+    void EngineViewportWindow::MoveGizmoTarget(const Matrix4x4& handles)
+    {
+        m_gizmoTarget.handles = handles;
+        const auto startInverse = math::Inverse(m_gizmoTarget.start);
+        bool moved = true;
+        for (const NodeStart& start : m_gizmoTarget.nodes) {
+            // The node the handles stand on goes exactly with them: a snapped move lands it on the grid
+            const bool onHandles = start.world == m_gizmoTarget.start;
+            if (!onHandles && !startInverse) {
+                moved = false;
+                continue;
+            }
+            const Matrix4x4 world = onHandles ? handles : handles * *startInverse * start.world;
+            moved = m_deps.scene.SetWorldTransform(start.node, world) && moved;
+        }
+        if (!moved)
+            ERROR_MESSAGE(log::Category::Core, "EngineViewportWindow", "Unable to move a selected node: a transform is singular");
     }
 
 } // namespace elm

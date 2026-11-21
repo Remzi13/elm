@@ -3,10 +3,14 @@ engine_add_executable(editor
     Editor.cpp
     EditMode.hpp
     EditMode.cpp
+    CameraPilot.hpp
+    CameraPilot.cpp
     SceneEdits.hpp
     SceneEdits.cpp
     SceneDocument.hpp
     SceneDocument.cpp
+    SelectionVisualizer.hpp
+    SelectionVisualizer.cpp
     NodeEditing.hpp
     NodeEditing.cpp
     EditorSelfTest.hpp
@@ -53,6 +57,8 @@ engine_add_executable(editor
     ui/SceneHierarchyWindow.hpp
     ui/SceneMenu.cpp
     ui/SceneMenu.hpp
+    ui/Selection.cpp
+    ui/Selection.hpp
     ui/SettingsWindow.cpp
     ui/SettingsWindow.hpp
     ui/SocLabWindow.cpp

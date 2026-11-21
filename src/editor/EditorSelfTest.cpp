@@ -1,5 +1,6 @@
 #include "editor/EditorSelfTest.hpp"
 
+#include "editor/CameraPilot.hpp"
 #include "editor/EditMode.hpp"
 #include "editor/ProjectHubWindow.hpp"
 #include "editor/NodeEditing.hpp"
@@ -11,6 +12,7 @@
 #include "editor/script/ScriptEditorWindows.hpp"
 #include "editor/script/ScriptWindow.hpp"
 #include "graphics/Camera.hpp"
+#include "graphics/SceneCamera.hpp"
 #include "graphics/culling/OcclusionCulling.hpp"
 #include "graphics/debug/DebugDraw.hpp"
 #include "graphics/gizmo/GizmoSettings.hpp"
@@ -32,6 +34,8 @@
 #include "render/api/RenderResources.hpp"
 #include "render/ViewPort.hpp"
 
+#include "Scene/CameraComponent.hpp"
+#include "Scene/LightComponent.hpp"
 #include "Scene/ModelComponent.hpp"
 #include "Scene/PhysicsComponents.hpp"
 #include "Scene/Scene.hpp"
@@ -209,6 +213,102 @@ line]] .. [==[a]]b]==])",
             report.Check(standing && standing->isVisible, "culling::a_floor_does_not_hide_what_stands_on_it");
         }
 
+        /// In Play the view looks through the scene's active camera: the chosen one, else the first.
+        void RunSceneCameraTests(Report& report)
+        {
+            Scene scene;
+            Camera view;
+            const Vector3 freePosition = view.GetPosition();
+            report.Check(!scene.ActiveCamera() && !graphics::ViewThroughCamera(scene, scene.ActiveCamera(), view)
+                    && view.GetPosition() == freePosition,
+                "scene_camera::without_a_camera_the_view_stays");
+
+            // Turned to look along +X
+            const Matrix4x4 turned = Matrix4x4::Translation({ 1.0f, 2.0f, 3.0f }) * Matrix4x4::RotationY(std::numbers::pi_v<float> * 0.5f);
+            const NodeId first = scene.AddNode("first", turned);
+            const NodeId second = scene.AddNode("second", Matrix4x4::Translation({ 9.0f, 0.0f, 0.0f }));
+            const NodeId plain = scene.AddNode("plain");
+            scene.Components<CameraComponent>().Emplace(second);
+            scene.Components<CameraComponent>().Emplace(first, CameraComponent { .fovDegrees = 90.0f, .nearPlane = 0.5f, .farPlane = 50.0f });
+            scene.UpdateWorldTransforms();
+            report.Check(scene.ActiveCamera() == first && graphics::ViewThroughCamera(scene, scene.ActiveCamera(), view),
+                "scene_camera::the_first_camera_is_active");
+            const Vector3 forward = view.GetForwardDirection();
+            report.Check(view.GetPosition() == Vector3 { 1.0f, 2.0f, 3.0f } && std::abs(forward.x - 1.0f) < 1e-5f && std::abs(forward.y) < 1e-5f
+                    && std::abs(forward.z) < 1e-5f,
+                "scene_camera::the_view_looks_along_the_node_z");
+            report.Check(std::abs(view.fovRadians - std::numbers::pi_v<float> * 0.5f) < 1e-5f && view.zNear == 0.5f && view.zFar == 50.0f,
+                "scene_camera::the_view_takes_the_camera_settings");
+
+            const uint64_t revision = scene.StructureRevision();
+            report.Check(!scene.SetActiveCamera(plain) && scene.ActiveCamera() == first && scene.StructureRevision() == revision,
+                "scene_camera::a_node_without_a_camera_is_not_active");
+            report.Check(scene.SetActiveCamera(second) && scene.ActiveCamera() == second && scene.StructureRevision() != revision
+                    && scene.Clone().ActiveCamera() == second,
+                "scene_camera::the_chosen_camera_is_active");
+            scene.Components<CameraComponent>().Remove(second);
+            report.Check(scene.ActiveCamera() == first, "scene_camera::without_its_camera_the_first_is_active");
+
+            // Align to View: the node goes where the view is and keeps its scale
+            const NodeId scaled = scene.AddNode("scaled", Matrix4x4::Scaling({ 2.0f, 2.0f, 2.0f }));
+            scene.Components<CameraComponent>().Emplace(scaled);
+            Camera placed(Vector3 { 4.0f, 5.0f, 6.0f }, 0.5f, -0.25f);
+            report.Check(graphics::AlignCameraToView(scene, scaled, placed) && !graphics::AlignCameraToView(scene, plain, placed),
+                "scene_camera::align_to_view_needs_a_camera");
+            Camera through;
+            const Matrix4x4& world = scene.WorldTransforms()[scene.IndexOf(scaled)];
+            const float scale = Vector3 { world(0, 0), world(1, 0), world(2, 0) }.Length();
+            report.Check(graphics::ViewThroughCamera(scene, scaled, through) && through.GetPosition() == placed.GetPosition()
+                    && std::abs(through.GetYaw() - 0.5f) < 1e-5f && std::abs(through.GetPitch() + 0.25f) < 1e-5f && std::abs(scale - 2.0f) < 1e-5f,
+                "scene_camera::align_to_view_round_trip");
+        }
+
+        /// Piloting a camera node: the view looks through it, the free camera's moves go to the node as one step.
+        void RunCameraPilotTests(Report& report)
+        {
+            Scene scene;
+            Camera view;
+            const float editorFov = view.fovRadians;
+            CameraPilot pilot(scene, view);
+            const NodeId plain = scene.AddNode("plain");
+            const NodeId camera = scene.AddNode("camera", Matrix4x4::Translation({ 1.0f, 2.0f, 3.0f }));
+            scene.Components<CameraComponent>().Emplace(camera, CameraComponent { .fovDegrees = 90.0f });
+            scene.UpdateWorldTransforms();
+            // After the nodes: their adding is no step
+            SceneEdits edits(scene);
+
+            pilot.Start(plain);
+            report.Check(!pilot.Piloted(), "pilot::a_node_without_a_camera_is_not_piloted");
+            pilot.Start(camera);
+            report.Check(pilot.Piloted() == camera && view.GetPosition() == Vector3 { 1.0f, 2.0f, 3.0f }
+                    && std::abs(view.fovRadians - std::numbers::pi_v<float> * 0.5f) < 1e-5f,
+                "pilot::the_view_looks_through_the_camera");
+
+            // A flight over two frames, as Editor::RunFrame and BuildUi go
+            auto flyFrame = [&](const Vector3& offset, bool held) {
+                pilot.FollowNode();
+                view.Translate(offset);
+                edits.BeginFrame(std::span { &camera, 1 });
+                pilot.FollowView();
+                edits.EndFrame(held);
+                scene.UpdateWorldTransforms();
+            };
+            flyFrame({ 1.0f, 0.0f, 0.0f }, true);
+            flyFrame({ 1.0f, 0.0f, 0.0f }, false);
+            report.Check(scene.WorldTransforms()[scene.IndexOf(camera)](0, 3) == 3.0f, "pilot::the_node_follows_the_view");
+            report.Check(edits.Undo() && scene.Find(camera)->localTransform(0, 3) == 1.0f && !edits.CanUndo(), "pilot::a_flight_is_one_step");
+            scene.UpdateWorldTransforms();
+            pilot.FollowNode();
+            report.Check(view.GetPosition() == Vector3 { 1.0f, 2.0f, 3.0f }, "pilot::the_view_follows_the_node");
+
+            pilot.Stop();
+            report.Check(!pilot.Piloted() && view.fovRadians == editorFov, "pilot::stop_gives_the_view_its_lens_back");
+            pilot.Start(camera);
+            (void)scene.RemoveNode(camera);
+            pilot.FollowNode();
+            report.Check(!pilot.Piloted() && view.fovRadians == editorFov, "pilot::a_removed_camera_ends_piloting");
+        }
+
         // ── Edit mode ───────────────────────────────────────────────────────────
 
         /// Where node `a` is along x: the mover script walks it there in Play.
@@ -265,7 +365,9 @@ line]] .. [==[a]]b]==])",
                 report.Check(false, "edit::script_init");
                 return;
             }
-            EditMode editMode(sceneSystem, scripts);
+            Camera view;
+            const Vector3 editViewPosition = view.GetPosition();
+            EditMode editMode(sceneSystem, scripts, view);
 
             const NodeId a = scene.AddNode("a");
             const NodeId b = scene.AddNode("b");
@@ -292,6 +394,8 @@ line]] .. [==[a]]b]==])",
             (void)scene.RemoveNode(b);
             (void)scene.AddNode("spawned");
             models.Remove(cube);
+            // As a script or the scene's camera moves it
+            view.SetPosition({ 100.0f, 0.0f, 0.0f });
 
             play.RequestStop();
             frame();
@@ -299,6 +403,7 @@ line]] .. [==[a]]b]==])",
             report.Check(!play.IsPlaying() && scene.NodeCount() == 2 && scene.Find(a) && scene.Find(b) && PositionX(scene, a) == 0.0f
                     && scene.Components<Collider>().Contains(a) && model && models.Get(model->model) && physics.GetNumBodies() == 0,
                 "edit::stop_brings_the_edited_scene_back");
+            report.Check(view.GetPosition() == editViewPosition, "edit::stop_brings_the_view_camera_back");
 
             play.RequestPlay(PlayTarget::Project);
             frame();
@@ -326,7 +431,7 @@ line]] .. [==[a]]b]==])",
             SceneEdits edits(scene);
             // One UI frame that moved the node, as a window would
             auto frame = [&](NodeId watched, bool held, const auto& edit) {
-                edits.BeginFrame(watched);
+                edits.BeginFrame(std::span { &watched, 1 });
                 edit();
                 edits.EndFrame(held);
             };
@@ -350,6 +455,11 @@ line]] .. [==[a]]b]==])",
             report.Check(edits.Undo() && scene.Find(a)->name == "a" && x(a) == 4.0f, "edits::separate_edits_are_separate_steps");
             frame(a, false, [&] { (void)scene.SetName(a, "other"); });
             report.Check(!edits.CanRedo(), "edits::a_new_edit_drops_redo");
+            frame(a, false, [&] { scene.Components<CameraComponent>().Emplace(a); });
+            frame(a, false, [&] { scene.Components<CameraComponent>().Find(a)->fovDegrees = 30.0f; });
+            report.Check(edits.Undo() && scene.Components<CameraComponent>().Find(a)->fovDegrees == CameraComponent {}.fovDegrees,
+                "edits::undo_a_camera_edit");
+            report.Check(edits.Undo() && !scene.Components<CameraComponent>().Contains(a), "edits::undo_takes_the_camera_away");
 
             // Structure: undo brings a removed node back with its id
             const NodeId b = scene.AddNode("b");
@@ -377,6 +487,23 @@ line]] .. [==[a]]b]==])",
             while (edits.Undo())
                 ++undone;
             report.Check(undone == SceneEdits::MaxSteps, "edits::the_oldest_steps_go");
+
+            // Several selected nodes: a drag of them all is one step, undo brings all of them back
+            const NodeId c = scene.AddNode("c");
+            edits.Clear();
+            const float aBefore = x(a);
+            const NodeId both[] { a, c };
+            const auto groupFrame = [&](bool held, float offset) {
+                edits.BeginFrame(both);
+                (void)scene.SetLocalTransform(a, Matrix4x4::Translation({ offset, 0.0f, 0.0f }));
+                (void)scene.SetLocalTransform(c, Matrix4x4::Translation({ offset, 0.0f, 0.0f }));
+                edits.EndFrame(held);
+            };
+            groupFrame(true, 5.0f);
+            groupFrame(true, 6.0f);
+            groupFrame(false, 7.0f);
+            report.Check(edits.Undo() && x(a) == aBefore && x(c) == 0.0f && !edits.CanUndo(), "edits::a_group_drag_is_one_step");
+            report.Check(edits.Redo() && x(a) == 7.0f && x(c) == 7.0f, "edits::redo_a_group_drag");
         }
 
         // ── Saved scene and node edits, without UI ──────────────────────────────
@@ -387,7 +514,7 @@ line]] .. [==[a]]b]==])",
             const NodeId a = scene.AddNode("a");
             SceneEdits edits(scene);
             auto rename = [&](const char* name) {
-                edits.BeginFrame(a);
+                edits.BeginFrame(std::span { &a, 1 });
                 (void)scene.SetName(a, name);
                 edits.EndFrame(false);
             };
@@ -429,11 +556,52 @@ line]] .. [==[a]]b]==])",
             Scene scene;
             const NodeId a = scene.AddNode("a");
             scene.Components<Collider>().Emplace(a);
-            const NodeId copy = DuplicateNode(scene, a);
+            const NodeId copy = DuplicateNodes(scene, std::span { &a, 1 }).front();
             report.Check(scene.Find(copy) && scene.Find(copy)->name == "a Copy" && scene.Components<Collider>().Contains(copy),
                 "nodes::a_copy_has_the_components");
-            report.Check(RemoveNodeFromPlace(scene, a) == copy, "nodes::removal_gives_the_next_node");
-            report.Check(!RemoveNodeFromPlace(scene, copy) && scene.Empty(), "nodes::removing_the_last_node_gives_nothing");
+            const NodeId copyInPlace = DuplicateNodes(scene, std::span { &a, 1 }, { 0.0f, 0.0f, 0.0f }).front();
+            report.Check(scene.Find(copyInPlace) && scene.Find(copyInPlace)->localTransform(0, 3) == scene.Find(a)->localTransform(0, 3),
+                "nodes::duplicate_in_place_keeps_position");
+            const auto array = DuplicateNodeArray(scene, a, 2, 3, 1.1f, 0.6f);
+            report.Check(array.size() == 5, "nodes::duplicate_array_creates_grid");
+
+            {
+                // A parent and its child, selected child first
+                Scene group;
+                const NodeId parent = group.AddNode("parent");
+                const NodeId child = group.AddNode("child", Matrix4x4::Translation({ 0.0f, 2.0f, 0.0f }), parent);
+                const NodeId lone = group.AddNode("lone");
+                const NodeId selected[] { child, parent, lone };
+                const Vector<NodeId> copies = DuplicateNodes(group, selected);
+                const Scene::Node* childCopy = copies.size() == 3 ? group.Find(copies[0]) : nullptr;
+                report.Check(childCopy && childCopy->parent == copies[1] && childCopy->localTransform(0, 3) == 0.0f
+                        && group.Find(copies[1])->parent == NodeId {} && group.Find(copies[1])->localTransform(0, 3) == 1.0f,
+                    "nodes::a_copied_child_goes_under_the_copied_parent");
+                const NodeId removed[] { parent, lone };
+                (void)RemoveNodesFromPlace(group, removed);
+                report.Check(!group.Find(parent) && !group.Find(lone) && group.Find(child) && group.NodeCount() == 4,
+                    "nodes::removing_nodes_keeps_their_children");
+            }
+
+            Scene testScene;
+            const NodeId na = testScene.AddNode("na");
+            const NodeId nb = DuplicateNodes(testScene, std::span { &na, 1 }).front();
+            report.Check(RemoveNodesFromPlace(testScene, std::span { &na, 1 }) == nb, "nodes::removal_gives_the_next_node");
+            report.Check(!RemoveNodesFromPlace(testScene, std::span { &nb, 1 }) && testScene.Empty(), "nodes::removing_the_last_node_gives_nothing");
+
+            {
+                Scene snapScene;
+                ModelCatalog snapModels;
+                const NodeId floor = AddPrimitiveNode(snapScene, snapModels, ModelPrimitive::GroundPlane, NodeId {});
+                (void)floor;
+                const NodeId floating = AddPrimitiveNode(snapScene, snapModels, ModelPrimitive::Cube, NodeId {});
+                (void)snapScene.SetLocalTransform(floating, Matrix4x4::Translation({ 0.0f, 5.0f, 0.0f }));
+                snapScene.UpdateWorldTransforms();
+                const bool snapped = SnapNodesToGround(snapScene, snapModels, std::span { &floating, 1 });
+                snapScene.UpdateWorldTransforms();
+                const float yAfter = snapScene.WorldTransforms()[snapScene.IndexOf(floating)](1, 3);
+                report.Check(snapped && std::abs(yAfter - 0.5f) < 0.1f, "nodes::snap_to_ground_aligns_bottom");
+            }
 
             {
                 // Two cubes on the view axis and a hidden one before them
@@ -456,16 +624,58 @@ line]] .. [==[a]]b]==])",
 
                 Camera camera({ 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f);
                 const Vector3 forward = camera.GetForwardDirection();
-                FrameNode(camera, view, models, far);
+                FrameNodes(camera, view, models, std::span { &far, 1 });
                 const Vector3 toNode = Vector3 { 0.0f, 0.0f, 9.0f } - camera.GetPosition();
                 const float distance = toNode.Length();
                 report.Check(distance > 0.5f && (toNode - forward * distance).Length() < 1e-3f, "nodes::framing_puts_the_node_ahead_of_the_camera");
                 const Vector3 before = camera.GetPosition();
-                FrameNode(camera, view, models, empty);
+                FrameNodes(camera, view, models, std::span { &empty, 1 });
                 report.Check((camera.GetPosition() - before).Length() > 1.0f, "nodes::a_node_without_a_model_is_framed_too");
                 const Vector3 framed = camera.GetPosition();
-                FrameNode(camera, view, models, NodeId {});
+                const NodeId stale = view.AddNode("gone");
+                (void)view.RemoveNode(stale);
+                FrameNodes(camera, view, models, std::span { &stale, 1 });
                 report.Check((camera.GetPosition() - framed).Length() == 0.0f, "nodes::a_stale_node_moves_nothing");
+
+                const NodeId pair[] { near, far };
+                const auto group = GroupBounds(view, models, pair);
+                report.Check(group && std::abs(group->minBounds.z - 4.5f) < 1e-4f && std::abs(group->maxBounds.z - 9.5f) < 1e-4f,
+                    "nodes::group_bounds_hold_all_the_nodes");
+                const NodeId none[] { NodeId {} };
+                report.Check(!GroupBounds(view, models, none), "nodes::stale_nodes_have_no_group_bounds");
+
+                const NodeId child = view.AddNode("child", Matrix4x4::Identity(), near);
+                const NodeId grandchild = view.AddNode("grandchild", Matrix4x4::Identity(), child);
+                const NodeId family[] { grandchild, near, far, NodeId {} };
+                report.Check(TopmostNodes(view, family) == Vector<NodeId> { near, far }, "nodes::topmost_nodes_leave_out_the_ones_under_another");
+                (void)view.RemoveNode(child);
+                view.UpdateWorldTransforms();
+                Camera groupCamera({ 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f);
+                FrameNodes(groupCamera, view, models, pair);
+                report.Check(groupCamera.GetPosition().z < 4.5f, "nodes::framing_a_group_fits_all_of_it");
+                const auto emptyBounds = NodeBounds(view, models, empty);
+                report.Check(emptyBounds && (emptyBounds->GetCenter() - Vector3 { 0.0f, 0.0f, 2.0f }).Length() < 1e-4f
+                        && std::abs(emptyBounds->GetExtent().x - 0.5f) < 1e-4f,
+                    "nodes::a_node_without_a_model_has_a_cube_of_bounds");
+                report.Check(!NodeBounds(view, models, NodeId {}), "nodes::a_stale_node_has_no_bounds");
+
+                const Camera origin({ 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f);
+                const ViewRect middle { -0.1f, -0.1f, 0.1f, 0.1f };
+                report.Check(PickNodesInRect(view, models, origin.GetViewProjectionMatrix(), middle) == Vector<NodeId> { near, far },
+                    "nodes::a_rectangle_picks_the_shown_models_in_it");
+                report.Check(PickNodesInRect(view, models, origin.GetViewProjectionMatrix(), ViewRect { 0.8f, 0.8f, 0.9f, 0.9f }).empty(),
+                    "nodes::a_rectangle_past_the_models_picks_nothing");
+                // A model that reaches behind the camera covers the view up to its edge
+                Scene ground;
+                const NodeId plane = AddPrimitiveNode(ground, models, ModelPrimitive::Cube, NodeId {});
+                (void)ground.SetLocalTransform(plane, Matrix4x4::Translation({ 0.0f, -1.0f, 0.0f }) * Matrix4x4::Scaling({ 40.0f, 0.1f, 40.0f }));
+                ground.UpdateWorldTransforms();
+                report.Check(PickNodesInRect(ground, models, origin.GetViewProjectionMatrix(), ViewRect { -0.1f, -0.95f, 0.1f, -0.9f })
+                        == Vector<NodeId> { plane },
+                    "nodes::a_rectangle_picks_a_model_that_reaches_behind_the_camera");
+                const Camera beyond({ 0.0f, 0.0f, 20.0f }, 0.0f, 0.0f);
+                report.Check(PickNodesInRect(view, models, beyond.GetViewProjectionMatrix(), middle).empty(),
+                    "nodes::models_behind_the_view_are_not_picked");
             }
 
             namespace fs = std::filesystem;
@@ -514,7 +724,7 @@ line]] .. [==[a]]b]==])",
             report.Check(document.ShownName() == "opened.scene", "document::shows_the_name_in_the_scenes_folder");
 
             const NodeId node = scene.AddNode("node");
-            edits.BeginFrame(node);
+            edits.BeginFrame(std::span { &node, 1 });
             edits.EndFrame(false);
             report.Check(document.IsModified(), "document::a_new_node_modifies");
 
@@ -581,13 +791,13 @@ line]] .. [==[a]]b]==])",
             explicit WindowsFixture(const Path& assets)
                 : document(SceneDocumentDeps { scene, models, edits, selection, play }, assets, assets / "scenes", assets / "scenes" / "opened.scene")
                 , hierarchy(settings, SceneHierarchyDeps { scene, models, edits, document, selection, sceneFile, camera, play, [this] { inspector.Show(); } }, assets, assets / "models")
-                , inspector(settings, NodeInspectorDeps { scene, models, edits, document, selection, play, scripts, files, sceneFile, camera },
+                , inspector(settings, NodeInspectorDeps { scene, models, edits, document, selection, play, scripts, files, sceneFile, camera, pilot },
                       NodeInspectorWindow::Folders { assets, assets / "models", assets / "scripts" })
                 , modelEditor(settings, ModelEditorDeps { resources, scene, models, camera }, assets, assets / "models")
                 , settingsWindow(settings, assets / SettingsFileName)
                 , debugDraw(settings)
                 , viewPort(resources, Size { 640, 360 })
-                , viewport(settings, EngineViewportDeps { scene, models, camera, viewPort, debugDraw, play, selection, gizmo, edits, sceneFile })
+                , viewport(settings, EngineViewportDeps { scene, models, camera, viewPort, debugDraw, play, selection, gizmo, edits, sceneFile, pilot })
                 , hub(settings,
                       editor::ProjectHubDesc {
                           .recent = [this] { return recentProjects; },
@@ -737,12 +947,15 @@ line]] .. [==[a]]b]==])",
                 return ImVec2(tree->InnerRect.GetCenter().x, tree->InnerRect.Min.y + (static_cast<float>(row) + 0.5f) * height);
             }
 
-            /// The icon of visibility of a row: the first of the icons at its end (four components follow).
+            /// The icon of visibility of a row: the first of the icons at its end.
             [[nodiscard]] static ImVec2 RowEye(size_t row)
             {
                 const ImGuiWindow* tree = FindWindow("TreeScrollArea");
                 const float slot = ImGui::GetFontSize() + 2.0f;
-                return ImVec2(tree->InnerRect.Max.x - GImGui->Style.CellPadding.x - slot * 4.5f, RowCenter(row).y);
+                constexpr size_t ComponentCount = 6;
+                constexpr size_t IconCount = ComponentCount + 1;
+                return ImVec2(tree->InnerRect.Max.x - GImGui->Style.CellPadding.x - slot * (static_cast<float>(IconCount) - 0.5f),
+                    RowCenter(row).y);
             }
 
             [[nodiscard]] static ImVec2 RowArrow(size_t row)
@@ -828,6 +1041,7 @@ line]] .. [==[a]]b]==])",
             SceneDocument document;
             SceneMenu menu;
             Camera camera;
+            CameraPilot pilot { scene, camera };
             SceneHierarchyWindow hierarchy;
             NodeInspectorWindow inspector;
             render::RenderResources resources;
@@ -856,7 +1070,7 @@ line]] .. [==[a]]b]==])",
                 fixture.Frame();
                 fixture.Click(WindowsFixture::RowArrow(0));
                 fixture.Click(WindowsFixture::RowCenter(1));
-                report.Check(fixture.selection.node == child, "tree::an_open_row_shows_its_child");
+                report.Check(fixture.selection.Active() == child, "tree::an_open_row_shows_its_child");
                 fixture.Drag(WindowsFixture::RowCenter(1), WindowsFixture::RowCenter(6));
                 report.Check(!fixture.scene.Find(child)->parent, "tree::drop_on_empty_space_makes_a_root");
             }
@@ -894,10 +1108,22 @@ line]] .. [==[a]]b]==])",
             eyes.Click(WindowsFixture::RowEye(0));
             eyes.Frame();
             const ModelComponent* model = eyes.scene.Components<ModelComponent>().Find(cube);
-            report.Check(eyes.selection.node == cube && !model->visible, "tree::the_eye_hides_the_model_and_selects_the_node");
+            report.Check(eyes.selection.Active() == cube && !model->visible, "tree::the_eye_hides_the_model_and_selects_the_node");
             eyes.Click(WindowsFixture::RowEye(0));
             eyes.Frame();
             report.Check(model->visible, "tree::the_eye_shows_it_again");
+            // Two selected: Ctrl+click on an eye hides the model and keeps both selected
+            const NodeId other = AddPrimitiveNode(eyes.scene, eyes.models, ModelPrimitive::Cube, NodeId {});
+            const NodeId pair[] { cube, other };
+            eyes.selection.Select(pair);
+            ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
+            eyes.Click(WindowsFixture::RowEye(0));
+            ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+            eyes.Frame();
+            report.Check(!eyes.scene.Components<ModelComponent>().Find(cube)->visible && eyes.selection.Nodes().size() == 2,
+                "tree::a_ctrl_click_on_the_eye_keeps_the_selection");
+            eyes.Click(WindowsFixture::RowEye(0));
+            eyes.Frame();
 
             eyes.Click(WindowsFixture::RowCenter(0));
             const Vector3 before = eyes.camera.GetPosition();
@@ -923,6 +1149,8 @@ line]] .. [==[a]]b]==])",
             report.Check(rotate && fixture.gizmo.operation == GizmoOperation::Rotate, "viewport::the_view_menu_picks_the_gizmo_operation");
             const bool space = fixture.ClickItem(window, "###GizmoSpace");
             report.Check(space && fixture.gizmo.space == GizmoSpace::Local, "viewport::the_view_menu_switches_the_gizmo_space");
+            const bool snap = fixture.ClickItem(window, "###GizmoSnap");
+            report.Check(snap && fixture.gizmo.snap, "viewport::the_view_menu_toggles_gizmo_snap");
         }
 
         /// A long status of the scene is cut short in the menu bar: the scene's file name stays in the bar.
@@ -1024,14 +1252,14 @@ line]] .. [==[a]]b]==])",
             fixture.Click(filter);
             fixture.Type("needle");
             fixture.Click(WindowsFixture::RowCenter(1));
-            report.Check(fixture.selection.node == needle, "tree::search_shows_a_match_in_a_closed_parent");
+            report.Check(fixture.selection.Active() == needle, "tree::search_shows_a_match_in_a_closed_parent");
 
             fixture.Click(filter);
             for (size_t letter = 0; letter < std::strlen("needle"); ++letter)
                 fixture.Press(ImGuiKey_Backspace);
-            fixture.selection.node = parent;
+            fixture.selection.Select(parent);
             fixture.Click(WindowsFixture::RowCenter(1));
-            report.Check(fixture.selection.node == NodeId {}, "tree::search_leaves_a_closed_parent_closed");
+            report.Check(fixture.selection.Active() == NodeId {}, "tree::search_leaves_a_closed_parent_closed");
         }
 
         void RunTreeFocusTests(Report& report, const Path& assets)
@@ -1061,14 +1289,88 @@ line]] .. [==[a]]b]==])",
             report.Check(toNode.Length() > 0.5f && toNode.Length() < 5.0f && alignment > 0.999f, "tree::a_double_click_frames_the_node");
         }
 
+        void RunSelectionTests(Report& report)
+        {
+            Scene scene;
+            const NodeId first = scene.AddNode("first");
+            const NodeId second = scene.AddNode("second");
+            Selection selection;
+            selection.Select(first);
+            selection.Add(second);
+            report.Check(selection.Nodes().size() == 2 && selection.Active() == second, "selection::add_makes_the_node_active");
+            selection.Add(first);
+            report.Check(selection.Nodes().size() == 2 && selection.Active() == first, "selection::add_of_a_selected_node_makes_it_active");
+            selection.Remove(first);
+            report.Check(selection.Nodes().size() == 1 && selection.Active() == second, "selection::the_node_before_becomes_active");
+            selection.Add(NodeId {});
+            report.Check(selection.Nodes().size() == 1, "selection::an_invalid_node_is_not_added");
+            selection.Select(NodeId {});
+            report.Check(selection.Nodes().empty() && !selection.Active(), "selection::select_of_an_invalid_node_selects_nothing");
+            const NodeId both[] { first, second };
+            selection.Select(both);
+            (void)scene.RemoveNode(second);
+            selection.DropRemoved(scene);
+            report.Check(selection.Nodes().size() == 1 && selection.Active() == first, "selection::removed_nodes_are_dropped");
+        }
+
+        void RunTreeMultiSelectTests(Report& report, const Path& assets)
+        {
+            WindowsFixture fixture(assets);
+            const NodeId first = fixture.scene.AddNode("first");
+            const NodeId second = fixture.scene.AddNode("second");
+            const NodeId third = fixture.scene.AddNode("third");
+            fixture.Frame();
+            const auto clickWith = [&](ImGuiKey modifier, size_t row) {
+                ImGui::GetIO().AddKeyEvent(modifier, true);
+                fixture.Click(WindowsFixture::RowCenter(row));
+                ImGui::GetIO().AddKeyEvent(modifier, false);
+                fixture.Frame();
+            };
+            const Selection& selection = fixture.selection;
+            fixture.Click(WindowsFixture::RowCenter(0));
+            clickWith(ImGuiMod_Shift, 2);
+            report.Check(selection.Nodes().size() == 3 && selection.Active() == third, "tree::a_shift_click_selects_the_rows_between");
+            clickWith(ImGuiMod_Shift, 1);
+            report.Check(selection.Nodes().size() == 2 && selection.Contains(first) && selection.Active() == second,
+                "tree::a_shift_click_starts_from_the_same_row");
+            clickWith(ImGuiMod_Ctrl, 2);
+            report.Check(selection.Nodes().size() == 3 && selection.Active() == third, "tree::a_ctrl_click_adds_the_node");
+            clickWith(ImGuiMod_Ctrl, 2);
+            report.Check(selection.Nodes().size() == 2 && !selection.Contains(third) && selection.Active() == second,
+                "tree::a_ctrl_click_on_a_selected_node_removes_it");
+            fixture.Click(WindowsFixture::RowCenter(1), ImGuiMouseButton_Right);
+            fixture.Frame();
+            report.Check(selection.Nodes().size() == 2 && selection.Active() == second, "tree::the_row_menu_keeps_the_selection");
+            // The first click closes the menu
+            fixture.Click(WindowsFixture::RowCenter(2));
+            fixture.Click(WindowsFixture::RowCenter(2));
+            clickWith(ImGuiMod_Ctrl, 0);
+            ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
+            fixture.Press(ImGuiKey_D);
+            ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+            fixture.Frame();
+            report.Check(fixture.scene.NodeCount() == 5 && selection.Nodes().size() == 2 && !selection.Contains(first) && !selection.Contains(third),
+                "tree::ctrl_d_duplicates_every_selected_node");
+            fixture.Press(ImGuiKey_Delete);
+            report.Check(fixture.scene.NodeCount() == 3 && fixture.scene.Find(first) && fixture.scene.Find(third),
+                "tree::delete_removes_every_selected_node");
+            fixture.Click(WindowsFixture::RowCenter(2));
+            report.Check(selection.Nodes().size() == 1 && selection.Active() == third, "tree::a_click_selects_only_the_node");
+            // Selected elsewhere (the viewport): the range starts from the active node
+            fixture.selection.Select(second);
+            clickWith(ImGuiMod_Shift, 2);
+            report.Check(selection.Nodes().size() == 2 && selection.Contains(second) && selection.Active() == third,
+                "tree::a_shift_click_starts_from_a_selection_made_elsewhere");
+        }
+
         void RunTreeEditTests(Report& report, const Path& assets)
         {
             WindowsFixture fixture(assets);
             const NodeId node = fixture.scene.AddNode("node");
             fixture.Frame();
-            report.Check(fixture.selection.node == NodeId {}, "tree::nothing_is_selected_at_first");
+            report.Check(fixture.selection.Active() == NodeId {}, "tree::nothing_is_selected_at_first");
             fixture.Click(WindowsFixture::RowCenter(0));
-            report.Check(fixture.selection.node == node, "tree::a_click_selects");
+            report.Check(fixture.selection.Active() == node, "tree::a_click_selects");
 
             fixture.Press(ImGuiKey_F2);
             fixture.Frame();
@@ -1085,7 +1387,7 @@ line]] .. [==[a]]b]==])",
             fixture.Press(ImGuiKey_D);
             ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
             fixture.Frame();
-            const NodeId copy = fixture.selection.node;
+            const NodeId copy = fixture.selection.Active();
             report.Check(fixture.scene.NodeCount() == 2 && copy != node, "tree::ctrl_d_duplicates");
 
             fixture.Press(ImGuiKey_Delete);
@@ -1102,18 +1404,18 @@ line]] .. [==[a]]b]==])",
 
             // Inspector closed, nothing selected: the row menu selects the node and brings Inspector forward
             fixture.inspector.SetVisible(false);
-            fixture.selection.node = NodeId {};
+            fixture.selection.Clear();
             fixture.Click(WindowsFixture::RowCenter(0), ImGuiMouseButton_Right);
             fixture.Frame();
             const bool opened = fixture.ClickMenuItem("Open Inspector");
             fixture.Frame();
             const ImGuiWindow* focused = GImGui->NavWindow;
-            report.Check(opened && fixture.inspector.IsVisible() && fixture.selection.node == fixture.scene.Nodes()[0].id && focused
+            report.Check(opened && fixture.inspector.IsVisible() && fixture.selection.Active() == fixture.scene.Nodes()[0].id && focused
                     && StringView(focused->Name).find("NodeInspector") != StringView::npos,
                 "tree::row_menu_opens_inspector_on_the_node");
 
             fixture.Click(WindowsFixture::RowCenter(6));
-            report.Check(fixture.selection.node == NodeId {}, "tree::a_click_on_empty_space_selects_nothing");
+            report.Check(fixture.selection.Active() == NodeId {}, "tree::a_click_on_empty_space_selects_nothing");
 
             fixture.Click(WindowsFixture::RowCenter(6), ImGuiMouseButton_Right);
             fixture.Frame();
@@ -1126,7 +1428,7 @@ line]] .. [==[a]]b]==])",
             {
                 WindowsFixture fixture(assets);
                 const NodeId node = fixture.scene.AddNode("node");
-                fixture.selection.node = node;
+                fixture.selection.Select(node);
                 fixture.Frame();
                 fixture.Frame();
                 const bool opened = fixture.ClickItem(WindowsFixture::FindWindow(NodeInspectorWindow::Name), "###AddComponent");
@@ -1137,9 +1439,56 @@ line]] .. [==[a]]b]==])",
             }
             {
                 WindowsFixture fixture(assets);
+                const NodeId node = fixture.scene.AddNode("camera");
+                fixture.selection.Select(node);
+                fixture.Frame();
+                fixture.Frame();
+                const bool opened = fixture.ClickItem(WindowsFixture::FindWindow(NodeInspectorWindow::Name), "###AddComponent");
+                const bool cameraAdded = opened && fixture.ClickMenuItem("###Camera");
+                fixture.Frame();
+                report.Check(cameraAdded && fixture.scene.Components<CameraComponent>().Contains(node),
+                    "inspector::add_camera_component");
+            }
+            {
+                WindowsFixture fixture(assets);
+                const NodeId node = fixture.scene.AddNode("light");
+                fixture.selection.Select(node);
+                fixture.Frame();
+                fixture.Frame();
+                const bool opened = fixture.ClickItem(WindowsFixture::FindWindow(NodeInspectorWindow::Name), "###AddComponent");
+                const bool lightAdded = opened && fixture.ClickMenuItem("###Light");
+                fixture.Frame();
+                report.Check(lightAdded && fixture.scene.Components<LightComponent>().Contains(node),
+                    "inspector::add_light_component");
+            }
+            {
+                WindowsFixture fixture(assets);
+                const NodeId node = fixture.scene.AddNode("camera");
+                fixture.scene.Components<CameraComponent>().Emplace(node);
+                fixture.selection.Select(node);
+                fixture.Frame();
+                fixture.Frame();
+                ImGuiWindow* inspector = WindowsFixture::FindWindow(NodeInspectorWindow::Name);
+                const bool clicked = inspector && fixture.ClickItem(inspector, ImHashStr("###Pilot", 0, inspector->GetID("Camera")));
+                report.Check(clicked && fixture.pilot.Piloted() == node, "inspector::pilot_button_pilots_the_camera");
+            }
+            {
+                WindowsFixture fixture(assets);
+                const NodeId first = fixture.scene.AddNode("first");
+                const NodeId second = fixture.scene.AddNode("second");
+                fixture.scene.Components<CameraComponent>().Emplace(first);
+                fixture.scene.Components<CameraComponent>().Emplace(second);
+                fixture.Frame();
+                fixture.Click(WindowsFixture::RowCenter(1), ImGuiMouseButton_Right);
+                fixture.Frame();
+                const bool chosen = fixture.ClickMenuItem("###Set Active Camera");
+                report.Check(chosen && fixture.scene.ActiveCamera() == second, "tree::row_menu_sets_the_active_camera");
+            }
+            {
+                WindowsFixture fixture(assets);
                 const NodeId node = fixture.scene.AddNode("node");
                 fixture.scene.Components<ModelComponent>().Emplace(node);
-                fixture.selection.node = node;
+                fixture.selection.Select(node);
                 fixture.Frame();
                 fixture.Frame();
                 const bool chosen = fixture.ClickInSection("Model", "###Browse");
@@ -1149,7 +1498,7 @@ line]] .. [==[a]]b]==])",
                 WindowsFixture fixture(assets);
                 const NodeId node = fixture.scene.AddNode("node");
                 fixture.scene.Components<RigidBody>().Emplace(node);
-                fixture.selection.node = node;
+                fixture.selection.Select(node);
                 fixture.Frame();
                 fixture.Frame();
                 ImGuiWindow* window = WindowsFixture::FindWindow(NodeInspectorWindow::Name);
@@ -1233,7 +1582,7 @@ line]] .. [==[a]]b]==])",
             const Path otherFile = assets / "scenes" / "other.scene";
             WindowsFixture fixture(assets);
             const NodeId node = fixture.scene.AddNode("node");
-            fixture.edits.BeginFrame(node);
+            fixture.edits.BeginFrame(std::span { &node, 1 });
             fixture.edits.EndFrame(false);
 
             fixture.menu.RequestOpen(otherFile);
@@ -1448,6 +1797,7 @@ line]] .. [==[a]]b]==])",
             const Path assets(String(root.generic_string().c_str()));
 
             RunSavedMarkTests(report);
+            RunSelectionTests(report);
             RunNodeEditingTests(report);
             RunSceneDocumentTests(report, assets);
             RunTreeDropTests(report, assets);
@@ -1458,6 +1808,7 @@ line]] .. [==[a]]b]==])",
             RunViewMenuTests(report, assets);
             RunSceneStatusTests(report, assets);
             RunTreeEditTests(report, assets);
+            RunTreeMultiSelectTests(report, assets);
             RunTreeFocusTests(report, assets);
             RunInspectorTests(report, assets);
             RunModelEditorTests(report, assets);
@@ -1476,6 +1827,8 @@ line]] .. [==[a]]b]==])",
         RunScriptEditorTests(report);
         RunErrorLocationTests(report);
         RunCullingTests(report);
+        RunSceneCameraTests(report);
+        RunCameraPilotTests(report);
         RunEditModeTests(report);
         RunSceneEditsTests(report);
         RunSceneWindowsTests(report);
