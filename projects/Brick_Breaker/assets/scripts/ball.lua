@@ -19,15 +19,16 @@ function Ball:on_start()
 end
 
 function Ball:on_update(dt)    
-    if self.game_entity and self.game_entity.script and self.game_entity.script.over then return end
+    local over = self.game_entity and self.game_entity.script and self.game_entity.script.over
     if self.held == true then
         self.entity.position = self.paddle_entity.position + Vector3(0, 0, -0.4)    
-        if input.is_pressed(input.key.Space) then
+        if not over and input.is_pressed(input.key.Space) then
             self.held = false
             self.direction = Vector3(0.3, 0, -1):normalized()
         end
         return
     end
+    if over then return end
     local step = self.speed * dt
     local position = self.entity.position
     local hit, point, normal, distance = elm.physics.raycast(position, self.direction, step + self.radius, self.entity)

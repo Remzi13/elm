@@ -39,7 +39,7 @@ function Game:remove_brick()
 end
 
 function Game:ball_lost()
-    if self.over then return end
+    if self.over or self.next_in then return end
     local life = elm.scene.find("life_" .. self.lives)  -- before decrement: 3, 2, 1
     if life then life.visible = false end
     self.lives = self.lives - 1
