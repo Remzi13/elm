@@ -2,6 +2,29 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "Play project (elm)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/elm",
+            "args": [
+                "--project",
+                "${input:project}"
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "preLaunchTask": "CMake: Build elm"
+        },
+        {
             "name": "Debug editor (gdb)",
             "type": "cppdbg",
             "request": "launch",
@@ -19,6 +42,22 @@
                 }
             ],
             "preLaunchTask": "CMake: Build"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "project",
+            "type": "pickString",
+            "description": "Project to play",
+            "options": [
+                "projects/stealth",
+                "projects/Sandbox",
+                "projects/Brick_Breaker",
+                "projects/Coin_Rush",
+                "projects/Race",
+                "projects/Test"
+            ],
+            "default": "projects/stealth"
         }
     ]
 }

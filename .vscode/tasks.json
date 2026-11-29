@@ -32,6 +32,24 @@
                 "$gcc"
             ],
             "detail": "Build the CMake project"
+        },
+        {
+            "label": "CMake: Build elm",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "build",
+                "--config",
+                "Debug",
+                "--target",
+                "elm"
+            ],
+            "group": "build",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "Build only the player (elm) and its shaders"
         }
     ]
 }
