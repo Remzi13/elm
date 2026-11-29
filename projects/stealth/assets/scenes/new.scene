@@ -1,0 +1,183 @@
+{
+   "formatVersion": 8,
+   "models": [
+      {
+         "path": "models/thief.model"
+      },
+      {
+         "path": "models/guard.model"
+      },
+      {
+         "path": "models/wall.model"
+      },
+      {
+         "path": "models/waypoint.model"
+      }
+   ],
+   "nodes": [
+      {
+         "components": {
+            "Model": {
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "modelIndex": 0,
+               "visible": true
+            }
+         },
+         "localTransform": [
+            [
+               1,
+               0,
+               0,
+               0
+            ],
+            [
+               0,
+               1,
+               0,
+               0
+            ],
+            [
+               0,
+               0,
+               1,
+               0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "name": "thief"
+      },
+      {
+         "components": {
+            "Model": {
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "modelIndex": 1,
+               "visible": true
+            }
+         },
+         "localTransform": [
+            [
+               1,
+               0,
+               0,
+               0
+            ],
+            [
+               0,
+               1,
+               0,
+               0
+            ],
+            [
+               0,
+               0,
+               1,
+               0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "name": "guard"
+      },
+      {
+         "components": {
+            "Model": {
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "modelIndex": 2,
+               "visible": true
+            }
+         },
+         "localTransform": [
+            [
+               1,
+               0,
+               0,
+               0
+            ],
+            [
+               0,
+               1,
+               0,
+               0
+            ],
+            [
+               0,
+               0,
+               1,
+               0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "name": "wall"
+      },
+      {
+         "components": {
+            "Model": {
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "modelIndex": 3,
+               "visible": true
+            }
+         },
+         "localTransform": [
+            [
+               1,
+               0,
+               0,
+               0
+            ],
+            [
+               0,
+               1,
+               0,
+               0
+            ],
+            [
+               0,
+               0,
+               1,
+               0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "name": "waypoint"
+      }
+   ]
+}

@@ -1,0 +1,3460 @@
+{
+   "activeCamera": 65,
+   "formatVersion": 8,
+   "models": [
+      {
+         "path": "models/wall.model"
+      },
+      {
+         "path": "models/thief.model"
+      },
+      {
+         "path": "models/guard.model"
+      },
+      {
+         "path": "models/waypoint.model"
+      }
+   ],
+   "nodes": [
+      {
+         "name": "game",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ]
+      },
+      {
+         "name": "floor",
+         "localTransform": [
+            [
+               10.0,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               0.033333,
+               0,
+               -0.05
+            ],
+            [
+               0.0,
+               0,
+               70.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 0,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  0.6,
+                  0.6,
+                  0.6,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "walls",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 0
+      },
+      {
+         "name": "wall_far_1",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -9.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_far_2",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -7.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_far_3",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -5.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_far_4",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -3.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_far_5",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -1.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_far_6",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               1.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_far_7",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               3.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_far_8",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               5.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_far_9",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               7.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_far_10",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               9.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_1",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -9.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_2",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -7.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_3",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -5.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_4",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -3.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_5",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -1.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_6",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               1.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_7",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               3.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_8",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               5.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_9",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               7.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_near_10",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               9.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -7.1
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_left_1",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -6.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_left_2",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -4.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_left_3",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -2.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_left_4",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_left_5",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               2.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_left_6",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               4.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_left_7",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               6.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_right_1",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -6.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_right_2",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -4.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_right_3",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -2.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_right_4",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_right_5",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               2.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_right_6",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               4.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_right_7",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               10.1
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               6.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_inner_a_1",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -5.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_inner_a_2",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -3.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_inner_a_3",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -1.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_inner_b_1",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               4.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -6.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_inner_b_2",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               4.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -4.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "wall_inner_b_3",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               4.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -2.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 2,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  1,
+                  0.75,
+                  0.1
+               ],
+               "offset": [
+                  0,
+                  0.75,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": false
+            }
+         }
+      },
+      {
+         "name": "thief",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -8.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -5.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 0,
+         "components": {
+            "Model": {
+               "modelIndex": 1,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "capsule",
+               "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+               ],
+               "offset": [
+                  0,
+                  0.5,
+                  0
+               ],
+               "radius": 0.25,
+               "halfHeight": 0.25,
+               "trigger": false
+            },
+            "RigidBody": {
+               "type": "kinematic",
+               "mass": 1,
+               "friction": 0.5,
+               "restitution": 0,
+               "linearDamping": 0.05,
+               "angularDamping": 0.05,
+               "gravityScale": 0
+            }
+         }
+      },
+      {
+         "name": "exit",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               8.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               5.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 0,
+         "components": {
+            "Collider": {
+               "shape": "box",
+               "halfExtents": [
+                  0.75,
+                  0.5,
+                  0.75
+               ],
+               "offset": [
+                  0,
+                  0.5,
+                  0
+               ],
+               "radius": 0.5,
+               "halfHeight": 0.5,
+               "trigger": true
+            }
+         }
+      },
+      {
+         "name": "exit_visual",
+         "localTransform": [
+            [
+               0.75,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               0.033333,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               7.5,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 44,
+         "components": {
+            "Model": {
+               "modelIndex": 0,
+               "color": [
+                  0.3,
+                  1,
+                  0.4,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "guards",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 0
+      },
+      {
+         "name": "route_1",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 46
+      },
+      {
+         "name": "point_1",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -8.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               2.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 47,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "point_2",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -2.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               2.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 47,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "point_3",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               -1.0,
+               -2.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               1.0,
+               0,
+               0.0,
+               5.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 47,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "point_4",
+         "localTransform": [
+            [
+               -1.0,
+               0,
+               0.0,
+               -8.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               -1.0,
+               5.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 47,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "guard_1",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -8.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               2.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 46,
+         "components": {
+            "Model": {
+               "modelIndex": 2,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "capsule",
+               "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+               ],
+               "offset": [
+                  0,
+                  0.6,
+                  0
+               ],
+               "radius": 0.3,
+               "halfHeight": 0.3,
+               "trigger": true
+            },
+            "RigidBody": {
+               "type": "kinematic",
+               "mass": 1,
+               "friction": 0.5,
+               "restitution": 0,
+               "linearDamping": 0.05,
+               "angularDamping": 0.05,
+               "gravityScale": 0
+            }
+         }
+      },
+      {
+         "name": "route_2",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 46
+      },
+      {
+         "name": "point_1",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -3.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -2.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 53,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "point_2",
+         "localTransform": [
+            [
+               -1.0,
+               0,
+               0.0,
+               2.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               -1.0,
+               -2.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 53,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "point_3",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               -1.0,
+               2.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               1.0,
+               0,
+               0.0,
+               -5.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 53,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "point_4",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               -3.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               -5.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 53,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "guard_2",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               -3.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               -2.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 46,
+         "components": {
+            "Model": {
+               "modelIndex": 2,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "capsule",
+               "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+               ],
+               "offset": [
+                  0,
+                  0.6,
+                  0
+               ],
+               "radius": 0.3,
+               "halfHeight": 0.3,
+               "trigger": true
+            },
+            "RigidBody": {
+               "type": "kinematic",
+               "mass": 1,
+               "friction": 0.5,
+               "restitution": 0,
+               "linearDamping": 0.05,
+               "angularDamping": 0.05,
+               "gravityScale": 0
+            }
+         }
+      },
+      {
+         "name": "route_3",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               0.0
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.0
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 46
+      },
+      {
+         "name": "point_1",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               5.5
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               0.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 59,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "point_2",
+         "localTransform": [
+            [
+               1.0,
+               0,
+               0.0,
+               8.5
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               1.0,
+               0.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 59,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "point_3",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               -1.0,
+               8.5
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               1.0,
+               0,
+               0.0,
+               3.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 59,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "point_4",
+         "localTransform": [
+            [
+               -1.0,
+               0,
+               0.0,
+               5.5
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               0.0,
+               0,
+               -1.0,
+               3.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 59,
+         "components": {
+            "Model": {
+               "modelIndex": 3,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            }
+         }
+      },
+      {
+         "name": "guard_3",
+         "localTransform": [
+            [
+               0.0,
+               0,
+               1.0,
+               5.5
+            ],
+            [
+               0,
+               1.0,
+               0,
+               0.0
+            ],
+            [
+               -1.0,
+               0,
+               0.0,
+               0.5
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ],
+         "parentIndex": 46,
+         "components": {
+            "Model": {
+               "modelIndex": 2,
+               "color": [
+                  1,
+                  1,
+                  1,
+                  1
+               ],
+               "visible": true
+            },
+            "Collider": {
+               "shape": "capsule",
+               "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+               ],
+               "offset": [
+                  0,
+                  0.6,
+                  0
+               ],
+               "radius": 0.3,
+               "halfHeight": 0.3,
+               "trigger": true
+            },
+            "RigidBody": {
+               "type": "kinematic",
+               "mass": 1,
+               "friction": 0.5,
+               "restitution": 0,
+               "linearDamping": 0.05,
+               "angularDamping": 0.05,
+               "gravityScale": 0
+            }
+         }
+      },
+      {
+         "name": "camera",
+         "parentIndex": 0,
+         "components": {
+            "Camera": {
+               "fovDegrees": 60,
+               "nearPlane": 0.2,
+               "farPlane": 200
+            }
+         },
+         "localTransform": [
+            [
+               1,
+               0,
+               0,
+               0
+            ],
+            [
+               0,
+               -0.258819,
+               -0.965926,
+               22.0
+            ],
+            [
+               0,
+               -0.965926,
+               0.258819,
+               -5.894882
+            ],
+            [
+               0,
+               0,
+               0,
+               1
+            ]
+         ]
+      }
+   ]
+}
