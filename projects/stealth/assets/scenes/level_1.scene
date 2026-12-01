@@ -2867,7 +2867,8 @@
                "module": "guard",
                "props": {
                   "route_name": "route_1",
-                  "speed_rotation": 1
+                  "speed_rotation": 1,
+                  "wait_time": 6
                }
             }
          },
@@ -3138,7 +3139,8 @@
             "Script": {
                "module": "guard",
                "props": {
-                  "route_name": "route_2"
+                  "route_name": "route_2",
+                  "wait_time": 5
                }
             }
          },
@@ -3409,7 +3411,8 @@
             "Script": {
                "module": "guard",
                "props": {
-                  "route_name": "route_3"
+                  "route_name": "route_3",
+                  "wait_time": 7
                }
             }
          },
