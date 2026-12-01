@@ -8,8 +8,11 @@ local Guard = {
         arrive_radius = 0.5,
         slow_radius = 0.05,
         route_name = "",
+        wait_time = 1.5,
     },
 }
+
+local style = { color = Vector4(1, 1, 0.2, 1)}
 
 local function wrap_angle(angle)
     if angle > math.pi then
@@ -28,12 +31,12 @@ function Guard:on_start()
     end
     local route = elm.scene.find(self.route_name)
     if route == nil then
-        print("Route don`t find")
+        print("Guard " .. self.entity.name .. ": route '" .. self.route_name .. "' not found")
         return    
     end
     self.route = route:children()
     if #self.route == 0 then
-        print("Empty route.")
+        print("Guard " .. self.entity.name .. ": route '" .. self.route_name .. "' has no points")
         return
     end
         
@@ -41,28 +44,27 @@ function Guard:on_start()
     -- Start from where the guard faces in the scene: its +Z turned by its rotation, back to an angle
     local facing = self.entity.rotation:rotate(Vector3.forward())
     self.angle = math.atan(facing.x, facing.z)
-    self.walk = true    
+    self.walk = true
+    self.waited = 0
 end
 
 function Guard:on_update(dt)
     if self.index == nil then
         return    
     end
-    local style = { color = Vector4(1, 1, 0.2, 1)}
-    elm.debug.text(self.entity.position, " Mode " .. tostring(self.walk), style) 
-    if self.walk == true then
+    if self.walk == true then        
         local target = self.route[self.index]
         local to_target = (target.position - self.entity.position)
         local direction = (to_target):normalized()
-        if to_target.length < self.arrive_radius then
-            if self.index == 2 then
-                self.walk = false
-            end
+        if to_target.length < self.arrive_radius then            
             self.index = self.index + 1
-               
+            self.walk = false
             if self.index > #self.route then
-                self.index = 1                       
-            end        
+                self.index = 1
+            end
+            -- Arrived: stand still from this very frame, no extra turn or step
+            self:draw_status()
+            return
         end
     
         -- Turn first: how far the target is to the side, then at most one frame of turning towards it
@@ -75,7 +77,26 @@ function Guard:on_update(dt)
         -- Then step where the guard faces now
         local facing = Vector3(math.sin(self.angle), 0, math.cos(self.angle))
         self.entity.position = self.entity.position + facing * math.max(0, math.cos(angle_diff)) * self.speed * dt
+    else
+        if self.waited > self.wait_time then
+            self.waited = 0
+            self.walk = true
+        else
+            self.waited = self.waited + dt
+        end
     end
+    self:draw_status()
+end
+
+-- Above the head (the guard is 1.2 m tall): the mode, and how long it has stood in a pause
+function Guard:draw_status()
+    local text
+    if self.walk then
+        text = "walk -> point " .. self.index
+    else
+        text = string.format("wait %.1f / %.1f", self.waited, self.wait_time)
+    end
+    elm.debug.text(self.entity.position + Vector3(0, 1.8, 0), text, style)
 end
 
 return Guard
