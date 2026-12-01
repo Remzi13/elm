@@ -3134,6 +3134,12 @@
                "mass": 1,
                "restitution": 0,
                "type": "kinematic"
+            },
+            "Script": {
+               "module": "guard",
+               "props": {
+                  "route_name": "route_2"
+               }
             }
          },
          "localTransform": [
@@ -3399,6 +3405,12 @@
                "mass": 1,
                "restitution": 0,
                "type": "kinematic"
+            },
+            "Script": {
+               "module": "guard",
+               "props": {
+                  "route_name": "route_3"
+               }
             }
          },
          "localTransform": [
