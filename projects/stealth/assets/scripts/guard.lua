@@ -6,7 +6,7 @@ local Guard = {
         speed = 2,
         speed_rotation = 2.8,
         arrive_radius = 0.5,
-        slow_radius = 0.05,
+        slow_radius = 1.5,
         route_name = "",
         wait_time = 1.5,
     },
@@ -88,9 +88,17 @@ function Guard:on_update(dt)
         -- Turn first: how far the target is to the side, then at most one frame of turning towards it
         local angle_diff = self:rotate(direction, dt)
         
-        -- Then step where the guard faces now
+        -- Then step where the guard faces now. Two shares of the full speed, each from 0 to 1:
+        -- turn_factor: 1 with the point straight ahead, 0 with it to the side or behind
+        -- arrive_factor: 1 outside slow_radius, falls linearly to 0 at the point
+        local turn_factor = math.max(0, math.cos(angle_diff))
+        local arrive_factor = math.min(1, to_target.length / self.slow_radius)
+        local speed = self.speed * turn_factor * arrive_factor
+
+        -- Never step further than the point is: no jumping over arrive_radius at any speed or FPS
+        local step = math.min(speed * dt, to_target.length)
         local facing = Vector3(math.sin(self.angle), 0, math.cos(self.angle))
-        self.entity.position = self.entity.position + facing * math.max(0, math.cos(angle_diff)) * self.speed * dt
+        self.entity.position = self.entity.position + facing * step
     else
         if self.waited > self.wait_time then
             self.waited = 0
