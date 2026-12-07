@@ -9,6 +9,9 @@ local Guard = {
         slow_radius = 1.5,
         route_name = "",
         wait_time = 1.5,
+        view_distance = 6,
+        view_angle = math.pi / 2,
+        target_name = "thief",
     },
 }
 
@@ -22,6 +25,10 @@ local function wrap_angle(angle)
     else
         return angle
     end
+end
+
+local function vector_from_angle(angle)
+    return Vector3(math.sin(angle), 0, math.cos(angle))
 end
 
 function Guard:on_start()
@@ -39,7 +46,17 @@ function Guard:on_start()
         print("Guard " .. self.entity.name .. ": route '" .. self.route_name .. "' has no points")
         return
     end
-        
+
+    self.target = nil
+    if self.target_name == "" then
+        print("Guard " .. self.entity.name .. " must have a target_name")        
+    else
+        self.target = elm.scene.find(self.target_name)
+        if self.target == nil then
+            print("Guard " .. self.entity.name .. ": target '" .. self.target_name .. "' not found")
+        end
+    end
+    
     self.index = 1
     self.dir = 1
     -- Start from where the guard faces in the scene: its +Z turned by its rotation, back to an angle
@@ -97,7 +114,7 @@ function Guard:on_update(dt)
 
         -- Never step further than the point is: no jumping over arrive_radius at any speed or FPS
         local step = math.min(speed * dt, to_target.length)
-        local facing = Vector3(math.sin(self.angle), 0, math.cos(self.angle))
+        local facing = vector_from_angle(self.angle)
         self.entity.position = self.entity.position + facing * step
     else
         if self.waited > self.wait_time then
@@ -109,6 +126,7 @@ function Guard:on_update(dt)
         end
     end
     self:draw_status()
+    self:draw_view()
 end
 
 -- Above the head (the guard is 1.2 m tall): the mode, and how long it has stood in a pause
@@ -120,6 +138,30 @@ function Guard:draw_status()
         text = string.format("wait %.1f / %.1f", self.waited, self.wait_time)
     end
     elm.debug.text(self.entity.position + Vector3(0, 1.8, 0), text, style)
+end
+
+function Guard:draw_view()
+    -- Everything at one height above the floor, so the lines do not merge with it
+    local lift = Vector3(0, 0.5, 0)
+    local origin = self.entity.position + lift
+    local half = self.view_angle / 2
+    local color = { color = Vector4(1, 0.5, 0.5, 1) }
+
+    local left_end = origin + vector_from_angle(self.angle + half) * self.view_distance
+    local right_end = origin + vector_from_angle(self.angle - half) * self.view_distance
+    elm.debug.line(origin, left_end, color)
+    elm.debug.line(origin, right_end, color)
+
+    -- The far edge is an arc of radius view_distance, not a straight line: the range check is a circle.
+    -- From the left border to the right one in `count` equal steps; each step is one short line.
+    local count = 8
+    local step = self.view_angle / count
+    local previous = left_end
+    for i = 1, count do
+        local point = origin + vector_from_angle(self.angle + half - step * i) * self.view_distance
+        elm.debug.line(previous, point, color)
+        previous = point
+    end
 end
 
 return Guard
