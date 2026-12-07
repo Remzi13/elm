@@ -16,6 +16,9 @@ local Guard = {
 }
 
 local style = { color = Vector4(1, 1, 0.2, 1)}
+local view_style = { color = Vector4(1, 0.5, 0.5, 1) }   -- view cone while the target is not seen
+local see_style = { color = Vector4(1, 0.1, 0.1, 1) }    -- view cone while it is
+local see_color = Vector4(0.55, 0.20, 0.25, 1)           -- tint of the guard model while it sees the target
 
 local function wrap_angle(angle)
     if angle > math.pi then
@@ -64,6 +67,9 @@ function Guard:on_start()
     self.angle = math.atan(facing.x, facing.z)
     self.walk = true
     self.waited = 0
+    self.sees_target = false
+    -- The colour the guard has in the scene: it comes back when the guard stops seeing the target
+    self.base_color = self.entity.color
 end
 
 function Guard:rotate(direction, dt)
@@ -79,6 +85,9 @@ function Guard:on_update(dt)
     if self.index == nil then
         return    
     end
+    -- Look first, once per frame: movement, colour and drawing all read this result
+    self.sees_target = self:can_see()
+
     local target = self.route[self.index]
     local to_target = (target.position - self.entity.position)
     local direction = (to_target):normalized()
@@ -98,7 +107,7 @@ function Guard:on_update(dt)
             end
             
             -- Arrived: stand still from this very frame, no extra turn or step
-            self:draw_status()
+            self:show()
             return
         end
     
@@ -125,6 +134,16 @@ function Guard:on_update(dt)
             self.waited = self.waited + dt
         end
     end
+    self:show()
+end
+
+-- What the guard shows every frame: its colour by sight, the text above it and the view cone
+function Guard:show()
+    if self.sees_target then
+        self.entity.color = see_color
+    else
+        self.entity.color = self.base_color
+    end
     self:draw_status()
     self:draw_view()
 end
@@ -137,6 +156,9 @@ function Guard:draw_status()
     else
         text = string.format("wait %.1f / %.1f", self.waited, self.wait_time)
     end
+    if self.sees_target then
+        text = text .. " SEE"
+    end
     elm.debug.text(self.entity.position + Vector3(0, 1.8, 0), text, style)
 end
 
@@ -145,7 +167,7 @@ function Guard:draw_view()
     local lift = Vector3(0, 0.5, 0)
     local origin = self.entity.position + lift
     local half = self.view_angle / 2
-    local color = { color = Vector4(1, 0.5, 0.5, 1) }
+    local color = self.sees_target and see_style or view_style
 
     local left_end = origin + vector_from_angle(self.angle + half) * self.view_distance
     local right_end = origin + vector_from_angle(self.angle - half) * self.view_distance
@@ -162,6 +184,21 @@ function Guard:draw_view()
         elm.debug.line(previous, point, color)
         previous = point
     end
+end
+
+function Guard:can_see()
+    if self.target == nil then
+        return false
+    end
+    -- Multiplying by (1, 0, 1) drops the height: sight is checked on the floor plane
+    local to_target = (self.target.position - self.entity.position) * Vector3(1, 0, 1)
+    if to_target.length > self.view_distance then 
+        return false
+    end
+    local look = vector_from_angle(self.angle)
+    to_target = to_target:normalized()
+    local facing_dot = look:dot(to_target)
+    return facing_dot > math.cos(self.view_angle / 2)
 end
 
 return Guard
