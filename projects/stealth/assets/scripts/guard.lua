@@ -12,6 +12,7 @@ local Guard = {
         view_distance = 6,
         view_angle = math.pi / 2,
         target_name = "thief",
+        eye_height = 1.0,
     },
 }
 
@@ -58,6 +59,11 @@ function Guard:on_start()
         if self.target == nil then
             print("Guard " .. self.entity.name .. ": target '" .. self.target_name .. "' not found")
         end
+    end
+    -- The ray aims at the middle of the target's collider; a target without one is aimed at its feet
+    self.target_height = 0
+    if self.target ~= nil and self.target.collider ~= nil then
+        self.target_height = self.target.collider.offset.y
     end
     
     self.index = 1
@@ -190,15 +196,25 @@ function Guard:can_see()
     if self.target == nil then
         return false
     end
-    -- Multiplying by (1, 0, 1) drops the height: sight is checked on the floor plane
-    local to_target = (self.target.position - self.entity.position) * Vector3(1, 0, 1)
-    if to_target.length > self.view_distance then 
+    local offset = self.target.position - self.entity.position
+    -- Multiplying by (1, 0, 1) drops the height: range and angle are checked on the floor plane
+    local to_target = offset * Vector3(1, 0, 1)
+    if to_target.length > self.view_distance then
         return false
     end
+
     local look = vector_from_angle(self.angle)
-    to_target = to_target:normalized()
-    local facing_dot = look:dot(to_target)
-    return facing_dot > math.cos(self.view_angle / 2)
+    local facing_dot = look:dot(to_target:normalized())
+    if facing_dot < math.cos(self.view_angle / 2) then
+        return false
+    end
+
+    -- From the guard's eyes to the middle of the target: a ray direction is always end minus start
+    local eye = self.entity.position + Vector3(0, self.eye_height, 0)
+    local aim = self.target.position + Vector3(0, self.target_height, 0)
+    local sight = aim - eye
+    local hit = elm.physics.raycast(eye, sight, sight.length, self.entity)
+    return hit == self.target
 end
 
 return Guard
