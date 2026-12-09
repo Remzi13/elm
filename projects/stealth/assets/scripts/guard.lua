@@ -35,6 +35,64 @@ local function vector_from_angle(angle)
     return Vector3(math.sin(angle), 0, math.cos(angle))
 end
 
+local states = {}
+
+states.idle = {
+    enter  = function(self) self.waited = 0 end,
+    update = function(self, dt) 
+        if self.waited > self.wait_time then            
+            self:change_state("walk")
+        else
+            local target = self.route[self.index]
+            local to_target = (target.position - self.entity.position)
+            local direction = (to_target):normalized()            
+            self:rotate(direction, dt)
+            self.waited = self.waited + dt
+        end
+    end,
+    exit   = function(self) end,
+}
+
+states.walk = {
+    enter  = function(self) end,
+    update = function(self, dt) 
+        local target = self.route[self.index]
+        local to_target = (target.position - self.entity.position)
+        local direction = (to_target):normalized()
+
+        if to_target.length < self.arrive_radius then            
+            self.index = self.index + self.dir
+
+            if self.index > #self.route then
+                self.index = #self.route- 1                
+                self.dir = -1
+            end
+            if self.index == 1 then 
+                self.dir = 1
+            end
+            self:change_state("idle")
+            return
+        end
+    
+        -- Turn first: how far the target is to the side, then at most one frame of turning towards it
+        local angle_diff = self:rotate(direction, dt)
+        
+        -- Then step where the guard faces now. Two shares of the full speed, each from 0 to 1:
+        -- turn_factor: 1 with the point straight ahead, 0 with it to the side or behind
+        -- arrive_factor: 1 outside slow_radius, falls linearly to 0 at the point
+        local turn_factor = math.max(0, math.cos(angle_diff))
+        local arrive_factor = math.min(1, to_target.length / self.slow_radius)
+        local speed = self.speed * turn_factor * arrive_factor
+
+        -- Never step further than the point is: no jumping over arrive_radius at any speed or FPS
+        local step = math.min(speed * dt, to_target.length)
+        local facing = vector_from_angle(self.angle)
+        self.entity.position = self.entity.position + facing * step
+
+    end,
+    exit   = function(self) end,
+}
+
 function Guard:on_start()
     if self.route_name == "" then
         print("Guard " .. self.entity.name .. " must have a route_name")
@@ -71,11 +129,18 @@ function Guard:on_start()
     -- Start from where the guard faces in the scene: its +Z turned by its rotation, back to an angle
     local facing = self.entity.rotation:rotate(Vector3.forward())
     self.angle = math.atan(facing.x, facing.z)
-    self.walk = true
-    self.waited = 0
+    self.state = "walk"
+    states[self.state].enter(self)    
     self.sees_target = false
     -- The colour the guard has in the scene: it comes back when the guard stops seeing the target
     self.base_color = self.entity.color
+end
+
+function Guard:change_state(name)
+
+    states[self.state].exit(self)
+    self.state = name    
+    states[name].enter(self)
 end
 
 function Guard:rotate(direction, dt)
@@ -94,52 +159,8 @@ function Guard:on_update(dt)
     -- Look first, once per frame: movement, colour and drawing all read this result
     self.sees_target = self:can_see()
 
-    local target = self.route[self.index]
-    local to_target = (target.position - self.entity.position)
-    local direction = (to_target):normalized()
+    states[self.state].update(self, dt)
 
-    if self.walk == true then        
-        
-        if to_target.length < self.arrive_radius then            
-            self.index = self.index + self.dir
-            self.walk = false
-            if self.index > #self.route then
-                self.index = #self.route- 1                
-                self.dir = -1
-            end
-            if self.index == 1 then 
-                self.index = 1
-                self.dir = 1
-            end
-            
-            -- Arrived: stand still from this very frame, no extra turn or step
-            self:show()
-            return
-        end
-    
-        -- Turn first: how far the target is to the side, then at most one frame of turning towards it
-        local angle_diff = self:rotate(direction, dt)
-        
-        -- Then step where the guard faces now. Two shares of the full speed, each from 0 to 1:
-        -- turn_factor: 1 with the point straight ahead, 0 with it to the side or behind
-        -- arrive_factor: 1 outside slow_radius, falls linearly to 0 at the point
-        local turn_factor = math.max(0, math.cos(angle_diff))
-        local arrive_factor = math.min(1, to_target.length / self.slow_radius)
-        local speed = self.speed * turn_factor * arrive_factor
-
-        -- Never step further than the point is: no jumping over arrive_radius at any speed or FPS
-        local step = math.min(speed * dt, to_target.length)
-        local facing = vector_from_angle(self.angle)
-        self.entity.position = self.entity.position + facing * step
-    else
-        if self.waited > self.wait_time then
-            self.waited = 0
-            self.walk = true
-        else
-            local angle_diff = self:rotate(direction, dt)
-            self.waited = self.waited + dt
-        end
-    end
     self:show()
 end
 
@@ -157,7 +178,7 @@ end
 -- Above the head (the guard is 1.2 m tall): the mode, and how long it has stood in a pause
 function Guard:draw_status()
     local text
-    if self.walk then
+    if self.state == "walk" then
         text = "walk -> point " .. self.index
     else
         text = string.format("wait %.1f / %.1f", self.waited, self.wait_time)
